@@ -7,6 +7,7 @@
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; max-width: 500px; margin: 40px auto; padding: 20px; line-height: 1.5; }
     .group { margin-bottom: 15px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     label { display: block; font-weight: 600; margin-bottom: 5px; }
     input[type="text"], input[type="date"], input[type="time"], button { width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; }
     .checkbox-group { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; }
@@ -24,24 +25,33 @@
       <label>Team Member</label>
       <input type="text" id="name" required placeholder="e.g., Alex Chan">
     </div>
-    <div class="group">
-      <label>Date (Hong Kong Time)</label>
-      <input type="date" id="date" required>
-      <div class="checkbox-group">
-        <input type="checkbox" id="isHoliday">
-        <label for="isHoliday" style="font-weight: normal; margin: 0;">Hong Kong Public Holiday (All-day OT eligible)</label>
+    <div class="group row">
+      <div>
+        <label>Start Date (HKT)</label>
+        <input type="date" id="startDate" required>
+      </div>
+      <div>
+        <label>End Date (HKT)</label>
+        <input type="date" id="endDate" required>
       </div>
     </div>
     <div class="group">
-      <label>Start Time (HKT)</label>
-      <input type="time" id="start" required>
-      <div class="hint">Weekdays must be 22:00 (10:00 PM) or later.</div>
+      <div class="checkbox-group">
+        <input type="checkbox" id="isHoliday">
+        <label for="isHoliday" style="font-weight: normal; margin: 0;">Includes Hong Kong Public Holiday (All-day OT eligible)</label>
+      </div>
     </div>
-    <div class="group">
-      <label>End Time (HKT)</label>
-      <input type="time" id="end" required>
-      <div class="hint">If past midnight (e.g., 01:30), just enter 01:30.</div>
+    <div class="group row">
+      <div>
+        <label>Start Time (HKT)</label>
+        <input type="time" id="startTime" required>
+      </div>
+      <div>
+        <label>End Time (HKT)</label>
+        <input type="time" id="endTime" required>
+      </div>
     </div>
+    <div class="hint" style="margin-top: -10px; margin-bottom: 15px;">Non-holiday weekdays require OT starting at or after 22:00 (10:00 PM) HKT.</div>
     <div class="group">
       <label>Reason / Task</label>
       <input type="text" id="reason" required placeholder="e.g., Server migration / Incident support">
@@ -54,9 +64,32 @@
     // REPLACE WITH YOUR GITHUB USERNAME AND REPO NAME
     const GITHUB_REPO = "YOUR_USERNAME/team-ot-tracker";
 
-    // Default the date input to today's date in Hong Kong Time (UTC+8)
+    const startDateInput = document.getElementById('startDate');
+    const endDateInput = document.getElementById('endDate');
+
+    // Default both dates to today in Hong Kong Time (UTC+8)
     const hkToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Hong_Kong' }).format(new Date());
-    document.getElementById('date').value = hkToday;
+    startDateInput.value = hkToday;
+    endDateInput.value = hkToday;
+
+    startDateInput.addEventListener('change', function() {
+      if (!endDateInput.value || endDateInput.value < startDateInput.value) {
+        endDateInput.value = startDateInput.value;
+      }
+    });
+
+    function toHktMinutes(dateStr, timeStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const [hh, mm] = timeStr.split(':').map(Number);
+      // Convert HKT (UTC+8) wall-clock time to epoch minutes
+      return Math.floor(Date.UTC(y, m - 1, d, hh - 8, mm) / 60000);
+    }
+
+    function isWeekendHkt(dateStr) {
+      const hkMidday = new Date(`${dateStr}T12:00:00+08:00`);
+      const day = hkMidday.getUTCDay();
+      return day === 0 || day === 6;
+    }
 
     document.getElementById('otForm').addEventListener('submit', function(e) {
       e.preventDefault();
@@ -64,57 +97,76 @@
       errorDiv.textContent = "";
 
       const name = document.getElementById('name').value.trim();
-      const dateStr = document.getElementById('date').value;
+      const startDate = startDateInput.value;
+      const endDate = endDateInput.value;
       const isHoliday = document.getElementById('isHoliday').checked;
-      const startStr = document.getElementById('start').value;
-      const endStr = document.getElementById('end').value;
+      const startTime = document.getElementById('startTime').value;
+      const endTime = document.getElementById('endTime').value;
       const reason = document.getElementById('reason').value.trim();
 
-      // Anchor date strictly to UTC+8 (+08:00) so user's local browser timezone doesn't shift the day
-      const hkDate = new Date(`${dateStr}T12:00:00+08:00`);
-      const dayOfWeek = hkDate.getUTCDay(); // With +08:00 at 12:00, UTC day matches HKT day (0=Sun, 6=Sat)
-      const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
-      const isAllDayEligible = isWeekend || isHoliday;
-
-      const [startH, startM] = startStr.split(':').map(Number);
-      const [endH, endM] = endStr.split(':').map(Number);
-
-      let startMins = startH * 60 + startM;
-      let endMins = endH * 60 + endM;
-
-      // Handle crossing midnight (e.g., 22:00 to 01:30 HKT)
-      if (endMins <= startMins) {
-        endMins += 24 * 60;
-      }
-
-      // Rule 1: Non-holiday weekday must be after 10:00 PM HKT (22:00 = 1320 mins)
-      if (!isAllDayEligible && startMins < 1320) {
-        errorDiv.textContent = "Error: Weekday OT (non-holiday) can only start at or after 10:00 PM (22:00) HKT.";
+      if (endDate < startDate) {
+        errorDiv.textContent = "Error: End Date cannot be earlier than Start Date.";
         return;
       }
 
-      // Rule 2: Minimum 30 minutes
-      const durationMins = endMins - startMins;
+      const startEpochMins = toHktMinutes(startDate, startTime);
+      const endEpochMins = toHktMinutes(endDate, endTime);
+      const durationMins = endEpochMins - startEpochMins;
+
+      if (durationMins <= 0) {
+        errorDiv.textContent = "Error: End Date & Time must be after Start Date & Time.";
+        return;
+      }
+
       if (durationMins < 30) {
         errorDiv.textContent = "Error: OT duration must be at least 30 minutes.";
         return;
       }
 
-      const dayType = isWeekend ? "Weekend" : (isHoliday ? "HK Public Holiday" : "Weekday");
+      // Check start date rule: non-holiday weekday must start at or after 22:00 HKT
+      const [startH, startM] = startTime.split(':').map(Number);
+      const startClockMins = startH * 60 + startM;
+      const startIsWeekend = isWeekendHkt(startDate);
+      const startIsAllDayEligible = startIsWeekend || isHoliday;
+
+      if (!startIsAllDayEligible && startClockMins < 1320) {
+        errorDiv.textContent = "Error: Weekday OT (non-holiday) on the start date must begin at or after 22:00 (10:00 PM) HKT.";
+        return;
+      }
+
+      // If spanning multiple calendar days without holiday flag, check intermediate/end dates
+      const [sy, sm, sd] = startDate.split('-').map(Number);
+      const [ey, em, ed] = endDate.split('-').map(Number);
+      const cur = new Date(Date.UTC(sy, sm - 1, sd, 12, 0, 0));
+      const last = new Date(Date.UTC(ey, em - 1, ed, 12, 0, 0));
+
+      while (cur <= last) {
+        const yStr = cur.getUTCFullYear();
+        const mStr = String(cur.getUTCMonth() + 1).padStart(2, '0');
+        const dStr = String(cur.getUTCDate()).padStart(2, '0');
+        const dayStr = `${yStr}-${mStr}-${dStr}`;
+
+        if (dayStr !== startDate && !isWeekendHkt(dayStr) && !isHoliday) {
+          errorDiv.textContent = `Error: ${dayStr} is a weekday. Check Public Holiday if applicable or log weekday OT separately starting at 22:00 HKT.`;
+          return;
+        }
+        cur.setUTCDate(cur.getUTCDate() + 1);
+      }
 
       const payload = JSON.stringify({
         name,
-        date: dateStr,
-        dayType,
-        startHKT: startStr,
-        endHKT: endStr,
+        startDate,
+        endDate,
+        startHKT: startTime,
+        endHKT: endTime,
         minutes: durationMins,
         reason
       });
 
-      const title = encodeURIComponent(`[OT] ${name} - ${dateStr} (${durationMins} mins)`);
+      const dateLabel = startDate === endDate ? startDate : `${startDate} to ${endDate}`;
+      const title = encodeURIComponent(`[OT] ${name} - ${dateLabel} (${durationMins} mins)`);
       const body = encodeURIComponent(`\`\`\`json\n${payload}\n\`\`\``);
-      
+
       window.open(`https://github.com/${GITHUB_REPO}/issues/new?title=${title}&body=${body}&labels=ot-record`, '_blank');
     });
   </script>
