@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Team OT Recorder (HKT)</title>
+  <title>Team Overtime &amp; Leave (HKT)</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -249,15 +249,15 @@
       margin-top: 8px;
     }
     .pool-mins-input {
-      width: 115px !important;
+      width: 125px !important;
       padding: 7px 9px !important;
       font-size: 13px !important;
     }
-    .pool-note-input {
-      flex: 1;
-      min-width: 130px;
+    .pool-date-input {
+      width: 150px !important;
       padding: 7px 9px !important;
       font-size: 13px !important;
+      cursor: pointer;
     }
     .use-btn {
       padding: 8px 12px;
@@ -336,6 +336,18 @@
       width: 600px;
       max-width: 100%;
       overflow: hidden;
+    }
+    .dtp-modal.date-only {
+      width: 320px;
+    }
+    .dtp-modal.date-only .dtp-body {
+      grid-template-columns: 1fr;
+    }
+    .dtp-modal.date-only .dtp-left {
+      border-right: none;
+    }
+    .dtp-modal.date-only .dtp-right {
+      display: none;
     }
     .dtp-body {
       display: grid;
@@ -621,13 +633,13 @@
 <body>
   <div class="container">
     <div class="top-bar">
-      <h2>Team OT (HKT / UTC+8)</h2>
+      <h2>Overtime &amp; Leave (HKT)</h2>
       <a
         href="https://docs.google.com/spreadsheets/d/1KhoENKQ9eimisrskXGRpZBaUAhh5zV_6IG6HsITbevY/edit?usp=sharing"
         target="_blank"
         rel="noopener noreferrer"
         class="sheet-link"
-      >Open Sheet &rarr;</a>
+      >Open Spreadsheet &rarr;</a>
     </div>
 
     <div class="nav-tabs" role="tablist">
@@ -670,22 +682,22 @@
         <div class="group">
           <div class="checkbox-group">
             <input type="checkbox" id="isHoliday">
-            <label for="isHoliday" style="font-weight: normal; margin: 0;">Includes holiday?</label>
+            <label for="isHoliday" style="font-weight: normal; margin: 0;">Includes a public holiday</label>
           </div>
         </div>
 
-        <div class="hint" style="margin-bottom: 15px;">Non-holiday weekdays: any start time at or after 22:00 HKT. Past 14 days only; no future time.</div>
+        <div class="hint" style="margin-bottom: 15px;">Weekday overtime starts at or after 22:00 HKT. Entries must be within the last 14 days and cannot be in the future.</div>
 
         <div class="preview-box">
-          <span class="preview-label">Calculated OT Total:</span>
+          <span class="preview-label">Overtime Total:</span>
           <span id="durationPreview" class="preview-value">--</span>
         </div>
 
         <div class="group">
-          <label for="reason">Reason / Task</label>
+          <label for="reason">Task / Reason</label>
           <input type="text" id="reason" placeholder="e.g., Mass offer update">
         </div>
-        <button type="submit" id="submitBtn" class="submit-btn">Submit</button>
+        <button type="submit" id="submitBtn" class="submit-btn">Review &amp; Submit</button>
         <div id="statusMsg"></div>
       </form>
     </div>
@@ -693,7 +705,7 @@
     <!-- View 2: Member Records, Period Pools & CL Conversion -->
     <div id="panelMyRecords" class="view-panel">
       <div class="group">
-        <label for="recordMemberSelect">Select Team Member</label>
+        <label for="recordMemberSelect">Team Member</label>
         <div class="records-toolbar">
           <select id="recordMemberSelect" disabled>
             <option value="" disabled selected>Loading team members...</option>
@@ -705,15 +717,15 @@
       <div id="poolCard" class="pool-card" style="display: none;">
         <div class="pool-stats">
           <div class="pool-stat">
-            <div class="pool-stat-label">Total Earned OT</div>
+            <div class="pool-stat-label">Total Earned</div>
             <div id="poolTotalMins" class="pool-stat-val">0m</div>
           </div>
           <div class="pool-stat">
-            <div class="pool-stat-label">Used (Early Leave + CL)</div>
+            <div class="pool-stat-label">Used (Early Leave &amp; CL)</div>
             <div id="poolUsedMins" class="pool-stat-val">0m</div>
           </div>
           <div class="pool-stat">
-            <div class="pool-stat-label">Usable Now</div>
+            <div class="pool-stat-label">Available Now</div>
             <div id="poolAvailMins" class="pool-stat-val">0m</div>
           </div>
         </div>
@@ -722,7 +734,7 @@
 
       <div id="recordsStatus"></div>
       <div id="periodsList"></div>
-      <div id="recordsHeading" class="section-heading" style="display: none;">Overtime Entries</div>
+      <div id="recordsHeading" class="section-heading" style="display: none;">Logged Overtime</div>
       <div id="recordsList"></div>
     </div>
   </div>
@@ -733,32 +745,32 @@
       <div id="cfmTitle" class="cfm-header">Confirm Overtime Entry</div>
       <div class="cfm-body">
         <div class="cfm-row">
-          <span class="cfm-label">Name</span>
+          <span class="cfm-label">Team Member</span>
           <span id="cfmName" class="cfm-val">--</span>
         </div>
         <div class="cfm-row">
-          <span class="cfm-label">Start Date &amp; Time</span>
+          <span class="cfm-label">Start</span>
           <span id="cfmStart" class="cfm-val">--</span>
         </div>
         <div class="cfm-row">
-          <span class="cfm-label">End Date &amp; Time</span>
+          <span class="cfm-label">End</span>
           <span id="cfmEnd" class="cfm-val">--</span>
         </div>
         <div class="cfm-row">
-          <span class="cfm-label">Total Hours</span>
+          <span class="cfm-label">Total Duration</span>
           <span id="cfmTotalHours" class="cfm-val">--</span>
         </div>
       </div>
       <div class="cfm-actions">
         <button type="button" id="cfmEditBtn" class="cfm-btn cfm-btn-edit">Edit</button>
-        <button type="button" id="cfmSubmitBtn" class="cfm-btn cfm-btn-submit">Submit</button>
+        <button type="button" id="cfmSubmitBtn" class="cfm-btn cfm-btn-submit">Confirm &amp; Submit</button>
       </div>
     </div>
   </div>
 
   <!-- Calendar + Dual-Ring Analog Clock Picker Modal -->
   <div id="dtpBackdrop" class="dtp-backdrop" role="dialog" aria-modal="true">
-    <div class="dtp-modal" onclick="event.stopPropagation()">
+    <div id="dtpModal" class="dtp-modal" onclick="event.stopPropagation()">
       <div class="dtp-body">
         <div class="dtp-left">
           <div class="dtp-banner">
@@ -779,7 +791,7 @@
         <div class="dtp-right">
           <div class="dtp-ampm-row">
             <button type="button" id="dtpAmBtn" class="dtp-ampm-btn">AM</button>
-            <span class="dtp-ring-legend">Outer: Hour &bull; Inner: Min</span>
+            <span class="dtp-ring-legend">Outer: Hour &bull; Inner: Minute</span>
             <button type="button" id="dtpPmBtn" class="dtp-ampm-btn">PM</button>
           </div>
 
@@ -847,6 +859,20 @@
 
     let pendingPayload = null;
     let pendingDurationMins = 0;
+
+    const SHORT_MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    const SHORT_DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+    function formatPeriodLabel(periodStr) {
+      const m = String(periodStr || "").match(/^(\d{4})-(\d{2})_(\d{2})$/);
+      if (!m) return periodStr || "--";
+      const year = m[1];
+      const m1 = SHORT_MONTHS[Number(m[2]) - 1];
+      const m2 = SHORT_MONTHS[Number(m[3]) - 1];
+      if (!m1 || !m2) return periodStr;
+      return `${m1} - ${m2} ${year}`;
+    }
 
     function switchTab(targetTab) {
       const isLog = targetTab === 'log';
@@ -995,19 +1021,19 @@
       }
 
       if (startDate < earliestAllowed) {
-        durationPreview.textContent = `Start Date older than ${MAX_LOOKBACK_DAYS} days`;
+        durationPreview.textContent = `Start date must be within the last ${MAX_LOOKBACK_DAYS} days`;
         durationPreview.className = "preview-value invalid";
         return;
       }
 
       if (startDate > cur.date || endDate > cur.date) {
-        durationPreview.textContent = "Future dates not allowed";
+        durationPreview.textContent = "Future dates are not allowed";
         durationPreview.className = "preview-value invalid";
         return;
       }
 
       if (endDate < startDate) {
-        durationPreview.textContent = "End Date before Start Date";
+        durationPreview.textContent = "End date cannot be before start date";
         durationPreview.className = "preview-value invalid";
         return;
       }
@@ -1017,7 +1043,7 @@
       const nowEpochMins = toHktMinutes(cur.date, cur.time);
 
       if (startEpochMins > nowEpochMins || endEpochMins > nowEpochMins) {
-        durationPreview.textContent = "Future time (HKT) not allowed";
+        durationPreview.textContent = "Future times (HKT) are not allowed";
         durationPreview.className = "preview-value invalid";
         return;
       }
@@ -1025,13 +1051,13 @@
       const durationMins = endEpochMins - startEpochMins;
 
       if (durationMins <= 0) {
-        durationPreview.textContent = "End Time must be after Start Time";
+        durationPreview.textContent = "End time must be after start time";
         durationPreview.className = "preview-value invalid";
         return;
       }
 
       if (durationMins < 30) {
-        durationPreview.textContent = `${durationMins} mins (Min 30 mins required)`;
+        durationPreview.textContent = `${durationMins} mins (30 mins minimum)`;
         durationPreview.className = "preview-value invalid";
         return;
       }
@@ -1059,13 +1085,13 @@
 
     function getStageBadgeInfo(stage) {
       if (stage === "active_period") {
-        return { text: "Earning Period (Early Leave Open)", cls: "badge-active" };
+        return { text: "Earning Period • Early Leave Open", cls: "badge-active" };
       }
       if (stage === "post_window") {
-        return { text: "1-Mo Settlement (CL + Early Leave)", cls: "badge-post" };
+        return { text: "Settlement Month • CL & Early Leave Open", cls: "badge-post" };
       }
       if (stage === "expired") {
-        return { text: "Window Closed / Expired", cls: "badge-expired" };
+        return { text: "Usage Window Ended", cls: "badge-expired" };
       }
       return { text: "Upcoming", cls: "badge-upcoming" };
     }
@@ -1078,13 +1104,14 @@
         const card = document.createElement('div');
         card.className = 'period-card';
 
+        const periodText = formatPeriodLabel(p.period);
         const badgeInfo = getStageBadgeInfo(p.stage);
         const header = document.createElement('div');
         header.className = 'period-header';
 
         const title = document.createElement('span');
         title.className = 'period-title';
-        title.textContent = `Period ${p.period}`;
+        title.textContent = periodText;
 
         const badge = document.createElement('span');
         badge.className = `period-badge ${badgeInfo.cls}`;
@@ -1096,14 +1123,14 @@
 
         const meta = document.createElement('div');
         meta.className = 'period-meta';
-        meta.textContent = `Earned: ${p.periodStart} to ${p.periodEnd} • CL & Early Leave Window ends: ${p.postWindowEnd}`;
+        meta.textContent = `Earned ${p.periodStart} to ${p.periodEnd} • Use by ${p.postWindowEnd}`;
         card.appendChild(meta);
 
         const metrics = document.createElement('div');
         metrics.className = 'period-metrics';
         metrics.innerHTML = `
           <div class="period-metric">
-            <div class="period-metric-lbl">Earned OT</div>
+            <div class="period-metric-lbl">Earned Overtime</div>
             <div class="period-metric-val">${p.earnedMinutes}m (${(p.earnedMinutes / 60).toFixed(2)}h)</div>
           </div>
           <div class="period-metric">
@@ -1111,7 +1138,7 @@
             <div class="period-metric-val">${p.usedMinutes}m (${(p.usedMinutes / 60).toFixed(2)}h)</div>
           </div>
           <div class="period-metric">
-            <div class="period-metric-lbl">${p.stage === "expired" ? "Expired" : "Usable Balance"}</div>
+            <div class="period-metric-lbl">${p.stage === "expired" ? "Expired" : "Available"}</div>
             <div class="period-metric-val">${p.stage === "expired" ? `${p.expiredMinutes}m` : `${p.availableMinutes}m (${(p.availableMinutes / 60).toFixed(2)}h)`}</div>
           </div>
         `;
@@ -1126,14 +1153,21 @@
         minsInput.min = '1';
         minsInput.max = String(Math.max(0, p.availableMinutes));
         minsInput.step = '1';
-        minsInput.placeholder = 'Early leave m';
+        minsInput.placeholder = 'Early leave (mins)';
         minsInput.disabled = !p.canUseEarlyLeave;
 
-        const noteInput = document.createElement('input');
-        noteInput.type = 'text';
-        noteInput.className = 'pool-note-input';
-        noteInput.placeholder = 'Early leave note (optional)';
-        noteInput.disabled = !p.canUseEarlyLeave;
+        const dateInput = document.createElement('input');
+        dateInput.type = 'text';
+        dateInput.className = 'pool-date-input picker-trigger';
+        dateInput.readOnly = true;
+        dateInput.placeholder = 'Early leave date';
+        dateInput.value = p.canUseEarlyLeave ? getHktNowParts().date : "";
+        dateInput.disabled = !p.canUseEarlyLeave;
+        dateInput.addEventListener('click', () => {
+          if (!dateInput.disabled) {
+            openEarlyLeaveDatePicker(dateInput, p.periodStart, p.postWindowEnd);
+          }
+        });
 
         const useBtn = document.createElement('button');
         useBtn.type = 'button';
@@ -1143,10 +1177,15 @@
 
         useBtn.addEventListener('click', async () => {
           const minsToUse = Number(minsInput.value);
-          const note = noteInput.value.trim();
+          const earlyLeaveDate = dateInput.value.trim();
 
           if (!Number.isInteger(minsToUse) || minsToUse < 1 || minsToUse > p.availableMinutes) {
-            recordsStatus.textContent = `Enter a whole number between 1 and ${p.availableMinutes} available minutes for ${p.period}.`;
+            recordsStatus.textContent = `Enter a whole number between 1 and ${p.availableMinutes} available minutes for ${periodText}.`;
+            recordsStatus.className = "error";
+            return;
+          }
+          if (!earlyLeaveDate) {
+            recordsStatus.textContent = `Select an early leave date for ${periodText}.`;
             recordsStatus.className = "error";
             return;
           }
@@ -1164,22 +1203,23 @@
                 name: memberName,
                 period: p.period,
                 minutes: minsToUse,
-                note
+                earlyLeaveDate,
+                note: `Early Leave Date: ${earlyLeaveDate}`
               })
             });
             const result = await res.json();
             if (result.status === "success") {
-              recordsStatus.textContent = `Deducted ${minsToUse}m for early leave in ${p.period}.`;
+              recordsStatus.textContent = `Logged ${minsToUse}m early leave on ${earlyLeaveDate} for ${periodText}.`;
               recordsStatus.className = "success";
               await loadMemberRecords(memberName);
             } else {
-              recordsStatus.textContent = "Update failed: " + (result.message || "Unknown error");
+              recordsStatus.textContent = "Could not save early leave: " + (result.message || "Unknown error");
               recordsStatus.className = "error";
               useBtn.disabled = false;
               useBtn.textContent = "Use Early Leave";
             }
           } catch (err) {
-            recordsStatus.textContent = "Network error: " + err.message;
+            recordsStatus.textContent = "Network error while saving early leave: " + err.message;
             recordsStatus.className = "error";
             useBtn.disabled = false;
             useBtn.textContent = "Use Early Leave";
@@ -1187,14 +1227,14 @@
         });
 
         actionRow.appendChild(minsInput);
-        actionRow.appendChild(noteInput);
+        actionRow.appendChild(dateInput);
         actionRow.appendChild(useBtn);
 
         if (p.stage === "post_window" || p.maxClUnits > 0) {
           const clBtn = document.createElement('button');
           clBtn.type = 'button';
           clBtn.className = 'cl-btn';
-          clBtn.textContent = p.maxClUnits > 0 ? `Convert 1 CL (8h / 480m)` : `Convert CL (Need 480m)`;
+          clBtn.textContent = p.maxClUnits > 0 ? "Convert 1 CL (8h)" : "Convert CL (8h needed)";
           clBtn.disabled = !p.canConvertCl;
 
           clBtn.addEventListener('click', async () => {
@@ -1215,20 +1255,20 @@
               });
               const result = await res.json();
               if (result.status === "success") {
-                recordsStatus.textContent = `Converted 1 CL (480m / 8h) for ${p.period}. Remaining minutes in ${p.period} stay available for early leave until ${p.postWindowEnd}.`;
+                recordsStatus.textContent = `Converted 1 CL (8h) for ${periodText}. Remaining minutes can still be used for early leave through ${p.postWindowEnd}.`;
                 recordsStatus.className = "success";
                 await loadMemberRecords(memberName);
               } else {
-                recordsStatus.textContent = "CL conversion failed: " + (result.message || "Unknown error");
+                recordsStatus.textContent = "Could not convert to CL: " + (result.message || "Unknown error");
                 recordsStatus.className = "error";
                 clBtn.disabled = !p.canConvertCl;
-                clBtn.textContent = `Convert 1 CL (8h / 480m)`;
+                clBtn.textContent = "Convert 1 CL (8h)";
               }
             } catch (err) {
-              recordsStatus.textContent = "Network error: " + err.message;
+              recordsStatus.textContent = "Network error while converting to CL: " + err.message;
               recordsStatus.className = "error";
               clBtn.disabled = !p.canConvertCl;
-              clBtn.textContent = `Convert 1 CL (8h / 480m)`;
+              clBtn.textContent = "Convert 1 CL (8h)";
             }
           });
 
@@ -1262,7 +1302,7 @@
 
         if (data.status !== "success" || !Array.isArray(data.records)) {
           poolCard.style.display = "none";
-          recordsStatus.textContent = data.message || "Could not load records.";
+          recordsStatus.textContent = data.message || "Unable to load records.";
           recordsStatus.className = "error";
           return;
         }
@@ -1277,7 +1317,7 @@
         poolAvailMins.textContent = `${availMins}m (${(availMins / 60).toFixed(2)}h)`;
 
         if (expiredMins > 0) {
-          poolExpiredHint.textContent = `${expiredMins}m from past windows expired after their 1-month usage window.`;
+          poolExpiredHint.textContent = `${expiredMins}m from earlier periods expired after their usage window closed.`;
           poolExpiredHint.style.display = "block";
         } else {
           poolExpiredHint.style.display = "none";
@@ -1289,7 +1329,7 @@
         recordsStatus.textContent = "";
         if (data.records.length === 0) {
           recordsHeading.style.display = "block";
-          recordsList.innerHTML = `<div class="hint">No OT records found for ${memberName}.</div>`;
+          recordsList.innerHTML = `<div class="hint">No overtime entries recorded for ${memberName} yet.</div>`;
           return;
         }
 
@@ -1301,10 +1341,10 @@
           const startFormatted = `${cleanDisplayDate(rec.startDate)} ${cleanDisplayTime(rec.startHKT)}`;
           const endFormatted = `${cleanDisplayDate(rec.endDate)} ${cleanDisplayTime(rec.endHKT)}`;
 
-          addRecordRow(card, "Period", rec.period || "--");
-          addRecordRow(card, "Start Date & Time", startFormatted);
-          addRecordRow(card, "End Date & Time", endFormatted);
-          addRecordRow(card, "Total Hours", formatTotalHours(Number(rec.minutes || 0)));
+          addRecordRow(card, "Period", formatPeriodLabel(rec.period));
+          addRecordRow(card, "Start", startFormatted);
+          addRecordRow(card, "End", endFormatted);
+          addRecordRow(card, "Total Duration", formatTotalHours(Number(rec.minutes || 0)));
 
           recordsList.appendChild(card);
         });
@@ -1358,7 +1398,7 @@
 
         const result = await response.json();
         if (result.status === "success") {
-          statusDiv.textContent = `Saved! Logged ${formatDuration(minsToLog)} for ${payloadToSend.name}.`;
+          statusDiv.textContent = `Saved ${formatDuration(minsToLog)} for ${payloadToSend.name}.`;
           statusDiv.className = "success";
           document.getElementById('reason').value = "";
           pendingPayload = null;
@@ -1369,15 +1409,16 @@
           showError("Submission failed: " + (result.message || "Unknown error"));
         }
       } catch (err) {
-        showError("Network error submitting to Google Sheet: " + err.message);
+        showError("Network error while submitting: " + err.message);
       } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = "Submit";
+        submitBtn.textContent = "Review & Submit";
       }
     });
 
     /* Calendar + Dual-Ring Analog Clock Picker Controller */
     const backdrop = document.getElementById('dtpBackdrop');
+    const dtpModal = document.getElementById('dtpModal');
     const bannerYear = document.getElementById('dtpBannerYear');
     const bannerDate = document.getElementById('dtpBannerDate');
     const monthLabel = document.getElementById('dtpMonthLabel');
@@ -1387,11 +1428,10 @@
     const clockEl = document.getElementById('dtpClock');
     const readoutEl = document.getElementById('dtpReadout');
 
-    const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-    const SHORT_MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-    const SHORT_DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-
     let activeTarget = null;
+    let earlyLeaveTargetInput = null;
+    let earlyLeaveMinDate = "";
+    let earlyLeaveMaxDate = "";
     let draftDate = hktNow.date;
     let viewYear = 2026;
     let viewMonth = 11;
@@ -1399,6 +1439,12 @@
     let draftMinute = 0;
 
     function clampDraftToAllowed() {
+      if (activeTarget === 'early_leave_date') {
+        if (earlyLeaveMinDate && draftDate < earlyLeaveMinDate) draftDate = earlyLeaveMinDate;
+        if (earlyLeaveMaxDate && draftDate > earlyLeaveMaxDate) draftDate = earlyLeaveMaxDate;
+        return;
+      }
+
       const cur = getHktNowParts();
       const earliest = shiftDateStr(cur.date, -MAX_LOOKBACK_DAYS);
       if (draftDate < earliest) draftDate = earliest;
@@ -1414,6 +1460,9 @@
 
     function openPicker(target) {
       activeTarget = target;
+      earlyLeaveTargetInput = null;
+      dtpModal.classList.remove('date-only');
+
       const cur = getHktNowParts();
       const rawDate = (target === 'start' ? startDateInput.value : endDateInput.value) || cur.date;
       const rawTime = (target === 'start' ? startTimeInput.value : endTimeInput.value) || "22:00";
@@ -1432,16 +1481,46 @@
       backdrop.classList.add('open');
     }
 
+    function openEarlyLeaveDatePicker(targetInput, minDateStr, maxDateStr) {
+      activeTarget = 'early_leave_date';
+      earlyLeaveTargetInput = targetInput;
+      earlyLeaveMinDate = minDateStr || "";
+      earlyLeaveMaxDate = maxDateStr || "";
+      dtpModal.classList.add('date-only');
+
+      const curDate = getHktNowParts().date;
+      draftDate = targetInput.value || curDate;
+      clampDraftToAllowed();
+
+      const [y, m] = draftDate.split('-').map(Number);
+      viewYear = y;
+      viewMonth = m - 1;
+
+      renderPicker();
+      backdrop.classList.add('open');
+    }
+
     function closePicker() {
       backdrop.classList.remove('open');
+      dtpModal.classList.remove('date-only');
       activeTarget = null;
+      earlyLeaveTargetInput = null;
     }
 
     function renderPicker() {
       const cur = getHktNowParts();
       const earliest = shiftDateStr(cur.date, -MAX_LOOKBACK_DAYS);
-      const maxDate = activeTarget === 'start' ? endDateInput.value || cur.date : cur.date;
-      const minDate = activeTarget === 'end' && startDateInput.value > earliest ? startDateInput.value : earliest;
+
+      let minDate = earliest;
+      let maxDate = cur.date;
+
+      if (activeTarget === 'early_leave_date') {
+        minDate = earlyLeaveMinDate || "";
+        maxDate = earlyLeaveMaxDate || "";
+      } else {
+        maxDate = activeTarget === 'start' ? endDateInput.value || cur.date : cur.date;
+        minDate = activeTarget === 'end' && startDateInput.value > earliest ? startDateInput.value : earliest;
+      }
 
       const [dy, dm, dd] = draftDate.split('-').map(Number);
       const dObj = new Date(Date.UTC(dy, dm - 1, dd, 12, 0, 0));
@@ -1465,7 +1544,9 @@
         btn.type = 'button';
         btn.className = 'dtp-day';
         btn.textContent = day;
-        btn.disabled = cellDate < minDate || cellDate > maxDate;
+        const belowMin = minDate && cellDate < minDate;
+        const aboveMax = maxDate && cellDate > maxDate;
+        btn.disabled = Boolean(belowMin || aboveMax);
         if (cellDate === draftDate) btn.classList.add('selected');
 
         btn.addEventListener('click', () => {
@@ -1476,15 +1557,17 @@
         daysContainer.appendChild(btn);
       }
 
-      const isPm = draftHour24 >= 12;
-      amBtn.classList.toggle('active', !isPm);
-      pmBtn.classList.toggle('active', isPm);
+      if (activeTarget !== 'early_leave_date') {
+        const isPm = draftHour24 >= 12;
+        amBtn.classList.toggle('active', !isPm);
+        pmBtn.classList.toggle('active', isPm);
 
-      renderDualRingClock();
+        renderDualRingClock();
 
-      const h12 = draftHour24 % 12 === 0 ? 12 : draftHour24 % 12;
-      const ampmLabel = isPm ? 'PM' : 'AM';
-      readoutEl.textContent = `${SHORT_MONTHS[dm - 1]} ${dd}, ${dy} ${h12}:${String(draftMinute).padStart(2, '0')} ${ampmLabel}`;
+        const h12 = draftHour24 % 12 === 0 ? 12 : draftHour24 % 12;
+        const ampmLabel = isPm ? 'PM' : 'AM';
+        readoutEl.textContent = `${SHORT_MONTHS[dm - 1]} ${dd}, ${dy} ${h12}:${String(draftMinute).padStart(2, '0')} ${ampmLabel}`;
+      }
     }
 
     function renderDualRingClock() {
@@ -1575,6 +1658,12 @@
 
     document.getElementById('dtpOkBtn').addEventListener('click', () => {
       clampDraftToAllowed();
+      if (activeTarget === 'early_leave_date' && earlyLeaveTargetInput) {
+        earlyLeaveTargetInput.value = draftDate;
+        closePicker();
+        return;
+      }
+
       const formattedTime = `${String(draftHour24).padStart(2, '0')}:${String(draftMinute).padStart(2, '0')}`;
       if (activeTarget === 'start') {
         startDateInput.value = draftDate;
@@ -1600,8 +1689,8 @@
         const data = await res.json();
 
         if (data.status === "success" && Array.isArray(data.members) && data.members.length > 0) {
-          nameSelect.innerHTML = '<option value="" disabled selected>-- Select Team Member --</option>';
-          recordMemberSelect.innerHTML = '<option value="" disabled selected>-- Select Team Member --</option>';
+          nameSelect.innerHTML = '<option value="" disabled selected>Select a team member</option>';
+          recordMemberSelect.innerHTML = '<option value="" disabled selected>Select a team member</option>';
 
           data.members.forEach(member => {
             const opt1 = document.createElement('option');
@@ -1618,14 +1707,14 @@
           nameSelect.disabled = false;
           recordMemberSelect.disabled = false;
         } else {
-          nameSelect.innerHTML = '<option value="" disabled selected>No members found in Sheet</option>';
-          recordMemberSelect.innerHTML = '<option value="" disabled selected>No members found in Sheet</option>';
-          showError("Could not load member list. Check the 'Members' tab in your Google Sheet.");
+          nameSelect.innerHTML = '<option value="" disabled selected>No team members found</option>';
+          recordMemberSelect.innerHTML = '<option value="" disabled selected>No team members found</option>';
+          showError("Could not load team members. Check the Members tab in your spreadsheet.");
         }
       } catch (err) {
-        nameSelect.innerHTML = '<option value="" disabled selected>Failed to load members</option>';
-        recordMemberSelect.innerHTML = '<option value="" disabled selected>Failed to load members</option>';
-        showError("Error fetching team members from Google Sheet: " + err.message);
+        nameSelect.innerHTML = '<option value="" disabled selected>Unable to load team members</option>';
+        recordMemberSelect.innerHTML = '<option value="" disabled selected>Unable to load team members</option>';
+        showError("Error loading team members: " + err.message);
       }
     }
 
@@ -1648,21 +1737,21 @@
       const endTime = endTimeInput.value.trim();
       const reason = document.getElementById('reason').value.trim();
 
-      if (!name) return showError("Error: Please select a team member.");
-      if (!startDate || !endDate) return showError("Error: Please select Start Date and End Date.");
-      if (!startTime || !endTime) return showError("Error: Please select Start Time and End Time.");
-      if (!reason) return showError("Error: Please enter a Reason / Task.");
+      if (!name) return showError("Select a team member before submitting.");
+      if (!startDate || !endDate) return showError("Select both a start date and an end date.");
+      if (!startTime || !endTime) return showError("Select both a start time and an end time.");
+      if (!reason) return showError("Enter a task or reason for this overtime.");
 
       if (startDate < earliestAllowed) {
-        return showError(`Error: Start Date cannot be more than ${MAX_LOOKBACK_DAYS} days ago (earliest allowed: ${earliestAllowed}).`);
+        return showError(`Start date cannot be more than ${MAX_LOOKBACK_DAYS} days ago (earliest allowed: ${earliestAllowed}).`);
       }
 
       if (startDate > cur.date || endDate > cur.date) {
-        return showError(`Error: Future dates are not allowed (today in HKT is ${cur.date}).`);
+        return showError(`Future dates are not allowed (today in HKT is ${cur.date}).`);
       }
 
       if (endDate < startDate) {
-        return showError("Error: End Date cannot be earlier than Start Date.");
+        return showError("End date cannot be earlier than start date.");
       }
 
       const startEpochMins = toHktMinutes(startDate, startTime);
@@ -1670,17 +1759,17 @@
       const nowEpochMins = getNowHktMinutes();
 
       if (startEpochMins > nowEpochMins || endEpochMins > nowEpochMins) {
-        return showError(`Error: Future date/time is not allowed (current HKT is ${cur.date} ${cur.time}).`);
+        return showError(`Future times are not allowed (current HKT is ${cur.date} ${cur.time}).`);
       }
 
       const durationMins = endEpochMins - startEpochMins;
 
       if (durationMins <= 0) {
-        return showError("Error: End Date & Time must be after Start Date & Time.");
+        return showError("End date and time must be after start date and time.");
       }
 
       if (durationMins < 30) {
-        return showError("Error: OT duration must be at least 30 minutes.");
+        return showError("Overtime must be at least 30 minutes.");
       }
 
       const [startH, startM] = startTime.split(':').map(Number);
@@ -1690,7 +1779,7 @@
       const startedLateWeekday = !startIsWeekend && startClockMins >= 1320;
 
       if (!startIsAllDayEligible && startClockMins < 1320) {
-        return showError(`Error: ${startDate} is a weekday. OT must start at or after 22:00 (10:00 PM) HKT, or check Public Holiday if applicable.`);
+        return showError(`${startDate} is a weekday. Weekday overtime must start at or after 22:00 HKT unless a public holiday applies.`);
       }
 
       const [sy, sm, sd] = startDate.split('-').map(Number);
@@ -1710,7 +1799,7 @@
           const isEndDay = dayStr === endDate;
 
           if (!(isImmediateNextDay && isEndDay && (startIsAllDayEligible || startedLateWeekday))) {
-            return showError(`Error: ${dayStr} is a weekday. Check Public Holiday if applicable or log weekday OT separately starting at or after 22:00 HKT.`);
+            return showError(`${dayStr} is a weekday. Check public holiday if applicable, or log weekday overtime separately from 22:00 HKT.`);
           }
         }
         curDay.setUTCDate(curDay.getUTCDate() + 1);
