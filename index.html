@@ -288,33 +288,37 @@
           <option value="" disabled selected>Loading team members...</option>
         </select>
       </div>
+
       <div class="group row">
         <div>
           <label for="startDate">Start Date</label>
           <input type="text" id="startDate" class="picker-trigger" readonly>
         </div>
         <div>
-          <label for="endDate">End Date</label>
-          <input type="text" id="endDate" class="picker-trigger" readonly>
-        </div>
-      </div>
-      <div class="group">
-        <div class="checkbox-group">
-          <input type="checkbox" id="isHoliday">
-          <label for="isHoliday" style="font-weight: normal; margin: 0;">Includes holiday?</label>
-        </div>
-      </div>
-      <div class="group row">
-        <div>
           <label for="startTime">Start Time</label>
           <input type="text" id="startTime" class="picker-trigger" readonly>
+        </div>
+      </div>
+
+      <div class="group row">
+        <div>
+          <label for="endDate">End Date</label>
+          <input type="text" id="endDate" class="picker-trigger" readonly>
         </div>
         <div>
           <label for="endTime">End Time</label>
           <input type="text" id="endTime" class="picker-trigger" readonly>
         </div>
       </div>
-      <div class="hint" style="margin-top: -10px; margin-bottom: 15px;">Non-holiday weekdays: any start time at or after 22:00 HKT. Past 14 days only; no future time.</div>
+
+      <div class="group">
+        <div class="checkbox-group">
+          <input type="checkbox" id="isHoliday">
+          <label for="isHoliday" style="font-weight: normal; margin: 0;">Includes holiday?</label>
+        </div>
+      </div>
+
+      <div class="hint" style="margin-bottom: 15px;">Non-holiday weekdays: any start time at or after 22:00 HKT. Past 14 days only; no future time.</div>
 
       <div class="preview-box">
         <span class="preview-label">Calculated OT Total:</span>
@@ -532,13 +536,13 @@
     const SHORT_MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
     const SHORT_DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 
-    let activeTarget = null; // 'start' or 'end'
+    let activeTarget = null;
     let draftDate = hktNow.date;
     let viewYear = 2026;
-    let viewMonth = 11; // 0-indexed
+    let viewMonth = 11;
     let draftHour24 = 22;
     let draftMinute = 0;
-    let clockMode = 'hour'; // 'hour' or 'minute'
+    let clockMode = 'hour';
 
     function clampDraftToAllowed() {
       const cur = getHktNowParts();
