@@ -65,21 +65,21 @@
 <body>
   <div class="container">
     <h2>Log Overtime (HKT / UTC+8)</h2>
-    <form id="otForm">
+    <form id="otForm" novalidate>
       <div class="group">
         <label for="name">Team Member</label>
-        <select id="name" required disabled>
+        <select id="name" disabled>
           <option value="" disabled selected>Loading team members...</option>
         </select>
       </div>
       <div class="group row">
         <div>
           <label for="startDate">Start Date</label>
-          <input type="text" id="startDate" required>
+          <input type="text" id="startDate">
         </div>
         <div>
           <label for="endDate">End Date</label>
-          <input type="text" id="endDate" required>
+          <input type="text" id="endDate">
         </div>
       </div>
       <div class="group">
@@ -91,11 +91,11 @@
       <div class="group row">
         <div>
           <label for="startTime">Start Time</label>
-          <input type="text" id="startTime" required>
+          <input type="text" id="startTime">
         </div>
         <div>
           <label for="endTime">End Time</label>
-          <input type="text" id="endTime" required>
+          <input type="text" id="endTime">
         </div>
       </div>
       <div class="hint" style="margin-top: -10px; margin-bottom: 15px;">Non-holiday weekdays: any start time at or after 22:00 HKT. Past 14 days only; no future time.</div>
@@ -107,7 +107,7 @@
 
       <div class="group">
         <label for="reason">Reason / Task</label>
-        <input type="text" id="reason" required placeholder="e.g., Mass offer update">
+        <input type="text" id="reason" placeholder="e.g., Mass offer update">
       </div>
       <button type="submit" id="submitBtn">Submit</button>
       <div id="statusMsg"></div>
@@ -188,27 +188,25 @@
     function syncTimeLimits() {
       const cur = getHktNowParts();
       const [nowH, nowM] = cur.time.split(':').map(Number);
-      const isEndToday = endDatePicker.input.value === cur.date;
 
-      if (isEndToday) {
+      if (endDatePicker.input.value === cur.date) {
         endTimePicker.set('maxTime', cur.time);
         const [endH, endM] = (endTimePicker.input.value || "00:00").split(':').map(Number);
         if (endH * 60 + endM > nowH * 60 + nowM) {
           endTimePicker.setDate(cur.time, false);
         }
       } else {
-        endTimePicker.set('maxTime', null);
+        endTimePicker.set('maxTime', '23:59');
       }
 
-      const isStartToday = startDatePicker.input.value === cur.date;
-      if (isStartToday) {
+      if (startDatePicker.input.value === cur.date) {
         startTimePicker.set('maxTime', cur.time);
         const [startH, startM] = (startTimePicker.input.value || "00:00").split(':').map(Number);
         if (startH * 60 + startM > nowH * 60 + nowM) {
           startTimePicker.setDate(cur.time, false);
         }
       } else {
-        startTimePicker.set('maxTime', null);
+        startTimePicker.set('maxTime', '23:59');
       }
     }
 
@@ -393,16 +391,17 @@
       const earliestAllowed = shiftDateStr(cur.date, -MAX_LOOKBACK_DAYS);
 
       const name = nameSelect.value;
-      const startDate = startDatePicker.input.value;
-      const endDate = endDatePicker.input.value;
+      const startDate = startDatePicker.input.value.trim();
+      const endDate = endDatePicker.input.value.trim();
       const isHoliday = isHolidayInput.checked;
-      const startTime = startTimePicker.input.value;
-      const endTime = endTimePicker.input.value;
+      const startTime = startTimePicker.input.value.trim();
+      const endTime = endTimePicker.input.value.trim();
       const reason = document.getElementById('reason').value.trim();
 
-      if (!name) {
-        return showError("Error: Please select a team member.");
-      }
+      if (!name) return showError("Error: Please select a team member.");
+      if (!startDate || !endDate) return showError("Error: Please select Start Date and End Date.");
+      if (!startTime || !endTime) return showError("Error: Please select Start Time and End Time.");
+      if (!reason) return showError("Error: Please enter a Reason / Task.");
 
       if (startDate < earliestAllowed) {
         return showError(`Error: Start Date cannot be more than ${MAX_LOOKBACK_DAYS} days ago (earliest allowed: ${earliestAllowed}).`);
