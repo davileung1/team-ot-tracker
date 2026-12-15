@@ -5,13 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Team OT Recorder (HKT)</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; max-width: 500px; margin: 40px auto; padding: 20px; line-height: 1.5; }
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 500px; margin: 40px auto; padding: 20px; line-height: 1.5; color: #1f2328; }
     .group { margin-bottom: 15px; }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     label { display: block; font-weight: 600; margin-bottom: 5px; }
-    input[type="text"], input[type="date"], input[type="time"], button { width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; }
+    input[type="text"], input[type="date"], input[type="time"], button { width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #d0d7de; border-radius: 6px; font-size: 14px; }
     .checkbox-group { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; }
     .checkbox-group input { width: auto; }
+    .preview-box {
+      background: #f6f8fa;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      padding: 12px 14px;
+      margin-bottom: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .preview-label { font-size: 13px; color: #57606a; font-weight: 600; }
+    .preview-value { font-size: 16px; font-weight: 700; color: #0969da; }
+    .preview-value.invalid { color: #d73a49; font-size: 14px; }
     button { background: #2ea44f; color: white; border: none; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 10px; }
     button:hover { background: #2c974b; }
     .error { color: #d73a49; font-size: 14px; margin-top: 12px; font-weight: 500; }
@@ -51,10 +64,17 @@
         <input type="time" id="endTime" required>
       </div>
     </div>
-    <div class="hint" style="margin-top: -10px; margin-bottom: 15px;">Non-holiday weekdays: any start time at or after 22:00 (10:00 PM) HKT (e.g., 22:00, 22:30, 23:15).</div>
+    <div class="hint" style="margin-top: -10px; margin-bottom: 15px;">Non-holiday weekdays: any start time at or after 22:00 (10:00 PM) HKT.</div>
+
+    <!-- Instant OT Calculation Preview -->
+    <div class="preview-box">
+      <span class="preview-label">Calculated OT Total:</span>
+      <span id="durationPreview" class="preview-value">--</span>
+    </div>
+
     <div class="group">
       <label>Reason / Task</label>
-      <input type="text" id="reason" required placeholder="e.g., Server migration / Incident support">
+      <input type="text" id="reason" required placeholder="e.g., Mass offer update / Incident support">
     </div>
     <button type="submit">Submit OT via GitHub</button>
     <div id="errorMsg" class="error"></div>
@@ -62,21 +82,20 @@
 
   <script>
     // REPLACE WITH YOUR GITHUB USERNAME AND REPO NAME
-    const GITHUB_REPO = "YOUR_USERNAME/team-ot-tracker";
+    const GITHUB_REPO = "davileung1/team-ot-tracker";
 
     const startDateInput = document.getElementById('startDate');
     const endDateInput = document.getElementById('endDate');
+    const startTimeInput = document.getElementById('startTime');
+    const endTimeInput = document.getElementById('endTime');
+    const isHolidayInput = document.getElementById('isHoliday');
+    const durationPreview = document.getElementById('durationPreview');
+    const errorDiv = document.getElementById('errorMsg');
 
     // Default both dates to today in Hong Kong Time (UTC+8)
     const hkToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Hong_Kong' }).format(new Date());
     startDateInput.value = hkToday;
     endDateInput.value = hkToday;
-
-    startDateInput.addEventListener('change', function() {
-      if (!endDateInput.value || endDateInput.value < startDateInput.value) {
-        endDateInput.value = startDateInput.value;
-      }
-    });
 
     function toHktMinutes(dateStr, timeStr) {
       const [y, m, d] = dateStr.split('-').map(Number);
@@ -90,17 +109,72 @@
       return day === 0 || day === 6;
     }
 
+    function formatDuration(totalMins) {
+      const hrs = Math.floor(totalMins / 60);
+      const mins = totalMins % 60;
+      const decimalHrs = (totalMins / 60).toFixed(2);
+      return `${hrs}h ${mins}m (${totalMins} mins / ${decimalHrs} hrs)`;
+    }
+
+    function updatePreview() {
+      errorDiv.textContent = "";
+      const startDate = startDateInput.value;
+      const endDate = endDateInput.value;
+      const startTime = startTimeInput.value;
+      const endTime = endTimeInput.value;
+
+      if (!startDate || !endDate || !startTime || !endTime) {
+        durationPreview.textContent = "--";
+        durationPreview.className = "preview-value";
+        return;
+      }
+
+      if (endDate < startDate) {
+        durationPreview.textContent = "End Date before Start Date";
+        durationPreview.className = "preview-value invalid";
+        return;
+      }
+
+      const durationMins = toHktMinutes(endDate, endTime) - toHktMinutes(startDate, startTime);
+
+      if (durationMins <= 0) {
+        durationPreview.textContent = "End Time must be after Start Time";
+        durationPreview.className = "preview-value invalid";
+        return;
+      }
+
+      if (durationMins < 30) {
+        durationPreview.textContent = `${durationMins} mins (Min 30 mins required)`;
+        durationPreview.className = "preview-value invalid";
+        return;
+      }
+
+      durationPreview.textContent = formatDuration(durationMins);
+      durationPreview.className = "preview-value";
+    }
+
+    startDateInput.addEventListener('change', function() {
+      if (!endDateInput.value || endDateInput.value < startDateInput.value) {
+        endDateInput.value = startDateInput.value;
+      }
+      updatePreview();
+    });
+
+    endDateInput.addEventListener('change', updatePreview);
+    startTimeInput.addEventListener('input', updatePreview);
+    endTimeInput.addEventListener('input', updatePreview);
+    isHolidayInput.addEventListener('change', updatePreview);
+
     document.getElementById('otForm').addEventListener('submit', function(e) {
       e.preventDefault();
-      const errorDiv = document.getElementById('errorMsg');
       errorDiv.textContent = "";
 
       const name = document.getElementById('name').value.trim();
       const startDate = startDateInput.value;
       const endDate = endDateInput.value;
-      const isHoliday = document.getElementById('isHoliday').checked;
-      const startTime = document.getElementById('startTime').value;
-      const endTime = document.getElementById('endTime').value;
+      const isHoliday = isHolidayInput.checked;
+      const startTime = startTimeInput.value;
+      const endTime = endTimeInput.value;
       const reason = document.getElementById('reason').value.trim();
 
       if (endDate < startDate) {
@@ -122,18 +196,19 @@
         return;
       }
 
-      // Non-holiday weekday can start at ANY time >= 22:00 HKT (1320 mins)
+      // Check start date rule: non-holiday weekday must start at or after 22:00 HKT (1320 mins)
       const [startH, startM] = startTime.split(':').map(Number);
       const startClockMins = startH * 60 + startM;
       const startIsWeekend = isWeekendHkt(startDate);
       const startIsAllDayEligible = startIsWeekend || isHoliday;
+      const startedLateWeekday = !startIsWeekend && startClockMins >= 1320;
 
       if (!startIsAllDayEligible && startClockMins < 1320) {
-        errorDiv.textContent = `Error: ${startDate} is a weekday. OT must start at or after 22:00 (10:00 PM) HKT (any time from 22:00 onward), or check Public Holiday if applicable.`;
+        errorDiv.textContent = `Error: ${startDate} is a weekday. OT must start at or after 22:00 (10:00 PM) HKT, or check Public Holiday if applicable.`;
         return;
       }
 
-      // Check any additional calendar days in the range
+      // Validate each calendar day in the range (allowing overnight continuation into next morning)
       const [sy, sm, sd] = startDate.split('-').map(Number);
       const [ey, em, ed] = endDate.split('-').map(Number);
       const cur = new Date(Date.UTC(sy, sm - 1, sd, 12, 0, 0));
@@ -146,8 +221,14 @@
         const dayStr = `${yStr}-${mStr}-${dStr}`;
 
         if (dayStr !== startDate && !isWeekendHkt(dayStr) && !isHoliday) {
-          errorDiv.textContent = `Error: ${dayStr} is a weekday. Check Public Holiday if applicable or log weekday OT separately starting at or after 22:00 HKT.`;
-          return;
+          const isImmediateNextDay =
+            Math.round((cur.getTime() - Date.UTC(sy, sm - 1, sd, 12, 0, 0)) / 86400000) === 1;
+          const isEndDay = dayStr === endDate;
+
+          if (!(isImmediateNextDay && isEndDay && (startIsAllDayEligible || startedLateWeekday))) {
+            errorDiv.textContent = `Error: ${dayStr} is a weekday. Check Public Holiday if applicable or log weekday OT separately starting at or after 22:00 HKT.`;
+            return;
+          }
         }
         cur.setUTCDate(cur.getUTCDate() + 1);
       }
