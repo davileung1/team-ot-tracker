@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>eStore Team OT Recorder (HKT)</title>
+  <title>Team OT Recorder (HKT)</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -14,7 +14,7 @@
       background: #f8fbff;
     }
     .container {
-      max-width: 500px;
+      max-width: 560px;
       margin: 0 auto;
     }
     .top-bar {
@@ -22,7 +22,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
     }
     .top-bar h2 {
       margin: 0;
@@ -43,6 +43,31 @@
       background: #bbdefb;
       color: #0d47a1;
     }
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid #cfe0f2;
+      padding-bottom: 10px;
+    }
+    .nav-tab {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid #b6cde6;
+      background: #fff;
+      color: #1565c0;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-tab.active {
+      background: #1976d2;
+      color: #fff;
+      border-color: #1976d2;
+    }
+    .view-panel { display: none; }
+    .view-panel.active { display: block; }
+
     .group { margin-bottom: 15px; position: relative; }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .row > div { position: relative; }
@@ -62,9 +87,7 @@
       border-color: #1976d2;
       box-shadow: 0 0 0 3px rgba(25, 118, 210, 0.15);
     }
-    .picker-trigger {
-      cursor: pointer;
-    }
+    .picker-trigger { cursor: pointer; }
     .checkbox-group { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; }
     .checkbox-group input { width: auto; accent-color: #1976d2; }
     .preview-box {
@@ -95,7 +118,86 @@
     .success { color: #1565c0; font-size: 14px; margin-top: 12px; font-weight: 600; }
     .hint { font-size: 12px; color: #486581; margin-top: 4px; }
 
-    /* Material-style Calendar + Dual-Ring Analog Clock Picker Modal */
+    /* Records List */
+    .records-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .refresh-btn {
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #90caf9;
+      background: #e3f2fd;
+      color: #1565c0;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .refresh-btn:hover { background: #bbdefb; }
+    .record-card {
+      background: #fff;
+      border: 1px solid #cfe0f2;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .record-card.used {
+      background: #f2f6fa;
+      opacity: 0.85;
+    }
+    .record-title {
+      font-weight: 700;
+      color: #0f2942;
+      font-size: 14px;
+    }
+    .record-meta {
+      font-size: 12px;
+      color: #486581;
+      margin-top: 2px;
+    }
+    .record-reason {
+      font-size: 13px;
+      color: #1f2328;
+      margin-top: 4px;
+    }
+    .badge-used {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #0d47a1;
+      background: #bbdefb;
+      padding: 3px 8px;
+      border-radius: 12px;
+      white-space: nowrap;
+    }
+    .use-btn {
+      padding: 7px 11px;
+      border-radius: 6px;
+      border: 1px solid #1976d2;
+      background: #fff;
+      color: #1976d2;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .use-btn:hover:not(:disabled) {
+      background: #1976d2;
+      color: #fff;
+    }
+    .use-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Calendar + Dual-Ring Analog Clock Picker Modal */
     .dtp-backdrop {
       position: fixed;
       inset: 0;
@@ -186,7 +288,6 @@
       color: #bcccdc;
       cursor: not-allowed;
     }
-
     .dtp-right {
       padding: 14px 16px;
       display: flex;
@@ -304,9 +405,7 @@
       color: #1565c0;
       cursor: pointer;
     }
-    .dtp-preset-btn:hover {
-      background: #e3f2fd;
-    }
+    .dtp-preset-btn:hover { background: #e3f2fd; }
     .dtp-readout {
       font-size: 14px;
       font-weight: 700;
@@ -358,9 +457,7 @@
       font-size: 16px;
       font-weight: 700;
     }
-    .cfm-body {
-      padding: 16px 18px;
-    }
+    .cfm-body { padding: 16px 18px; }
     .cfm-row {
       display: flex;
       justify-content: space-between;
@@ -369,18 +466,9 @@
       border-bottom: 1px solid #e6eff8;
       font-size: 14px;
     }
-    .cfm-row:last-child {
-      border-bottom: none;
-    }
-    .cfm-label {
-      color: #486581;
-      font-weight: 600;
-    }
-    .cfm-val {
-      color: #0f2942;
-      font-weight: 700;
-      text-align: right;
-    }
+    .cfm-row:last-child { border-bottom: none; }
+    .cfm-label { color: #486581; font-weight: 600; }
+    .cfm-val { color: #0f2942; font-weight: 700; text-align: right; }
     .cfm-actions {
       display: flex;
       justify-content: flex-end;
@@ -402,80 +490,101 @@
       color: #1565c0;
       border-color: #90caf9;
     }
-    .cfm-btn-edit:hover {
-      background: #e3f2fd;
-    }
+    .cfm-btn-edit:hover { background: #e3f2fd; }
     .cfm-btn-submit {
       background: #1976d2;
       color: #fff;
     }
-    .cfm-btn-submit:hover {
-      background: #1565c0;
-    }
+    .cfm-btn-submit:hover { background: #1565c0; }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="top-bar">
-      <h2>Log Overtime</h2>
+      <h2>Team OT (HKT / UTC+8)</h2>
       <a
         href="https://docs.google.com/spreadsheets/d/1KhoENKQ9eimisrskXGRpZBaUAhh5zV_6IG6HsITbevY/edit?usp=sharing"
         target="_blank"
         rel="noopener noreferrer"
         class="sheet-link"
-      >View Sheet (read only) &rarr;</a>
+      >Open Sheet &rarr;</a>
     </div>
-    <form id="otForm" novalidate>
+
+    <div class="nav-tabs" role="tablist">
+      <button type="button" id="tabLogOt" class="nav-tab active" role="tab">Log Overtime</button>
+      <button type="button" id="tabMyRecords" class="nav-tab" role="tab">My Records</button>
+    </div>
+
+    <!-- View 1: Log Overtime -->
+    <div id="panelLogOt" class="view-panel active">
+      <form id="otForm" novalidate>
+        <div class="group">
+          <label for="name">Team Member</label>
+          <select id="name" disabled>
+            <option value="" disabled selected>Loading team members...</option>
+          </select>
+        </div>
+
+        <div class="group row">
+          <div>
+            <label for="startDate">Start Date</label>
+            <input type="text" id="startDate" class="picker-trigger" readonly>
+          </div>
+          <div>
+            <label for="startTime">Start Time</label>
+            <input type="text" id="startTime" class="picker-trigger" readonly>
+          </div>
+        </div>
+
+        <div class="group row">
+          <div>
+            <label for="endDate">End Date</label>
+            <input type="text" id="endDate" class="picker-trigger" readonly>
+          </div>
+          <div>
+            <label for="endTime">End Time</label>
+            <input type="text" id="endTime" class="picker-trigger" readonly>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="checkbox-group">
+            <input type="checkbox" id="isHoliday">
+            <label for="isHoliday" style="font-weight: normal; margin: 0;">Includes holiday?</label>
+          </div>
+        </div>
+
+        <div class="hint" style="margin-bottom: 15px;">Non-holiday weekdays: any start time at or after 22:00 HKT. Past 14 days only; no future time.</div>
+
+        <div class="preview-box">
+          <span class="preview-label">Calculated OT Total:</span>
+          <span id="durationPreview" class="preview-value">--</span>
+        </div>
+
+        <div class="group">
+          <label for="reason">Reason / Task</label>
+          <input type="text" id="reason" placeholder="e.g., Mass offer update">
+        </div>
+        <button type="submit" id="submitBtn" class="submit-btn">Submit</button>
+        <div id="statusMsg"></div>
+      </form>
+    </div>
+
+    <!-- View 2: Member Records & Early Leave Marking -->
+    <div id="panelMyRecords" class="view-panel">
       <div class="group">
-        <label for="name">Team Member</label>
-        <select id="name" disabled>
-          <option value="" disabled selected>Loading team members...</option>
-        </select>
-      </div>
-
-      <div class="group row">
-        <div>
-          <label for="startDate">Start Date</label>
-          <input type="text" id="startDate" class="picker-trigger" readonly>
+        <label for="recordMemberSelect">Select Team Member</label>
+        <div class="records-toolbar">
+          <select id="recordMemberSelect" disabled>
+            <option value="" disabled selected>Loading team members...</option>
+          </select>
+          <button type="button" id="refreshRecordsBtn" class="refresh-btn">Refresh</button>
         </div>
-        <div>
-          <label for="startTime">Start Time</label>
-          <input type="text" id="startTime" class="picker-trigger" readonly>
-        </div>
+        <div class="hint">Marking a record as used for early leave excludes it from CL calculation in the Google Sheet.</div>
       </div>
-
-      <div class="group row">
-        <div>
-          <label for="endDate">End Date</label>
-          <input type="text" id="endDate" class="picker-trigger" readonly>
-        </div>
-        <div>
-          <label for="endTime">End Time</label>
-          <input type="text" id="endTime" class="picker-trigger" readonly>
-        </div>
-      </div>
-
-      <div class="group">
-        <div class="checkbox-group">
-          <input type="checkbox" id="isHoliday">
-          <label for="isHoliday" style="font-weight: normal; margin: 0;">Includes holiday?</label>
-        </div>
-      </div>
-
-      <div class="hint" style="margin-bottom: 15px;">Non-holiday weekdays: any start time at or after 22:00 HKT.</div>
-
-      <div class="preview-box">
-        <span class="preview-label">Overtime Total:</span>
-        <span id="durationPreview" class="preview-value">--</span>
-      </div>
-
-      <div class="group">
-        <label for="reason">Reason / Task</label>
-        <input type="text" id="reason" placeholder="e.g., Mass offer update">
-      </div>
-      <button type="submit" id="submitBtn" class="submit-btn">Submit</button>
-      <div id="statusMsg"></div>
-    </form>
+      <div id="recordsList"></div>
+      <div id="recordsStatus"></div>
+    </div>
   </div>
 
   <!-- Confirmation Popup Modal -->
@@ -561,7 +670,17 @@
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0tTzdi2bhKOIjWRLyPUlp0q7VkEWcM0M7ylH6z4J5xv7h045DzArAf_2qpoGn_jcq/exec";
     const MAX_LOOKBACK_DAYS = 14;
 
+    const tabLogOt = document.getElementById('tabLogOt');
+    const tabMyRecords = document.getElementById('tabMyRecords');
+    const panelLogOt = document.getElementById('panelLogOt');
+    const panelMyRecords = document.getElementById('panelMyRecords');
+
     const nameSelect = document.getElementById('name');
+    const recordMemberSelect = document.getElementById('recordMemberSelect');
+    const refreshRecordsBtn = document.getElementById('refreshRecordsBtn');
+    const recordsList = document.getElementById('recordsList');
+    const recordsStatus = document.getElementById('recordsStatus');
+
     const startDateInput = document.getElementById('startDate');
     const endDateInput = document.getElementById('endDate');
     const startTimeInput = document.getElementById('startTime');
@@ -581,6 +700,26 @@
 
     let pendingPayload = null;
     let pendingDurationMins = 0;
+
+    function switchTab(targetTab) {
+      const isLog = targetTab === 'log';
+      tabLogOt.classList.toggle('active', isLog);
+      tabMyRecords.classList.toggle('active', !isLog);
+      panelLogOt.classList.toggle('active', isLog);
+      panelMyRecords.classList.toggle('active', !isLog);
+
+      if (!isLog) {
+        if (nameSelect.value && !recordMemberSelect.value) {
+          recordMemberSelect.value = nameSelect.value;
+        }
+        if (recordMemberSelect.value) {
+          loadMemberRecords(recordMemberSelect.value);
+        }
+      }
+    }
+
+    tabLogOt.addEventListener('click', () => switchTab('log'));
+    tabMyRecords.addEventListener('click', () => switchTab('records'));
 
     function getHktNowParts() {
       const now = new Date();
@@ -713,6 +852,120 @@
       durationPreview.className = "preview-value";
     }
 
+    /* Member Records Loading & Early Leave Marking */
+    async function loadMemberRecords(memberName) {
+      if (!memberName) {
+        recordsList.innerHTML = "";
+        return;
+      }
+      recordsStatus.textContent = "Loading records...";
+      recordsStatus.className = "hint";
+      recordsList.innerHTML = "";
+
+      try {
+        const url = `${GOOGLE_SCRIPT_URL}?action=records&name=${encodeURIComponent(memberName)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data.status !== "success" || !Array.isArray(data.records)) {
+          recordsStatus.textContent = data.message || "Could not load records.";
+          recordsStatus.className = "error";
+          return;
+        }
+
+        recordsStatus.textContent = "";
+        if (data.records.length === 0) {
+          recordsList.innerHTML = `<div class="hint">No OT records found for ${memberName}.</div>`;
+          return;
+        }
+
+        data.records.slice().reverse().forEach(rec => {
+          const card = document.createElement('div');
+          card.className = `record-card ${rec.usedForEarlyLeave ? 'used' : ''}`;
+
+          const info = document.createElement('div');
+          const title = document.createElement('div');
+          title.className = 'record-title';
+          title.textContent = `${rec.startDate} ${rec.startHKT} → ${rec.endDate} ${rec.endHKT}`;
+
+          const meta = document.createElement('div');
+          meta.className = 'record-meta';
+          meta.textContent = `${formatTotalHours(rec.minutes)}${rec.isHoliday ? ' • Holiday' : ''}`;
+
+          const reason = document.createElement('div');
+          reason.className = 'record-reason';
+          reason.textContent = rec.reason || "(No reason)";
+
+          info.appendChild(title);
+          info.appendChild(meta);
+          info.appendChild(reason);
+
+          const actionWrap = document.createElement('div');
+          if (rec.usedForEarlyLeave) {
+            const badge = document.createElement('span');
+            badge.className = 'badge-used';
+            badge.textContent = 'Used for Early Leave';
+            actionWrap.appendChild(badge);
+          } else {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'use-btn';
+            btn.textContent = 'Mark Used for Early Leave';
+            btn.addEventListener('click', () => markRecordUsed(rec.rowNumber, memberName, btn));
+            actionWrap.appendChild(btn);
+          }
+
+          card.appendChild(info);
+          card.appendChild(actionWrap);
+          recordsList.appendChild(card);
+        });
+      } catch (err) {
+        recordsStatus.textContent = "Error loading records: " + err.message;
+        recordsStatus.className = "error";
+      }
+    }
+
+    async function markRecordUsed(rowNumber, memberName, btnEl) {
+      btnEl.disabled = true;
+      btnEl.textContent = "Saving...";
+      recordsStatus.textContent = "";
+
+      try {
+        const res = await fetch(GOOGLE_SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "markEarlyLeave",
+            rowNumber,
+            usedForEarlyLeave: true
+          })
+        });
+        const result = await res.json();
+        if (result.status === "success") {
+          recordsStatus.textContent = "Marked as used for early leave (excluded from CL calculation).";
+          recordsStatus.className = "success";
+          await loadMemberRecords(memberName);
+        } else {
+          recordsStatus.textContent = "Update failed: " + (result.message || "Unknown error");
+          recordsStatus.className = "error";
+          btnEl.disabled = false;
+          btnEl.textContent = "Mark Used for Early Leave";
+        }
+      } catch (err) {
+        recordsStatus.textContent = "Network error: " + err.message;
+        recordsStatus.className = "error";
+        btnEl.disabled = false;
+        btnEl.textContent = "Mark Used for Early Leave";
+      }
+    }
+
+    recordMemberSelect.addEventListener('change', () => {
+      loadMemberRecords(recordMemberSelect.value);
+    });
+    refreshRecordsBtn.addEventListener('click', () => {
+      if (recordMemberSelect.value) loadMemberRecords(recordMemberSelect.value);
+    });
+
     /* Confirmation Popup Controller */
     function openConfirmModal(payload, durationMins) {
       pendingPayload = payload;
@@ -728,13 +981,8 @@
       cfmBackdrop.classList.remove('open');
     }
 
-    cfmEditBtn.addEventListener('click', () => {
-      closeConfirmModal();
-    });
-
-    cfmBackdrop.addEventListener('click', () => {
-      closeConfirmModal();
-    });
+    cfmEditBtn.addEventListener('click', closeConfirmModal);
+    cfmBackdrop.addEventListener('click', closeConfirmModal);
 
     cfmSubmitBtn.addEventListener('click', async () => {
       if (!pendingPayload) return;
@@ -758,6 +1006,9 @@
           statusDiv.className = "success";
           document.getElementById('reason').value = "";
           pendingPayload = null;
+          if (recordMemberSelect.value === payloadToSend.name && panelMyRecords.classList.contains('active')) {
+            loadMemberRecords(payloadToSend.name);
+          }
         } else {
           showError("Submission failed: " + (result.message || "Unknown error"));
         }
@@ -994,19 +1245,30 @@
 
         if (data.status === "success" && Array.isArray(data.members) && data.members.length > 0) {
           nameSelect.innerHTML = '<option value="" disabled selected>-- Select Team Member --</option>';
+          recordMemberSelect.innerHTML = '<option value="" disabled selected>-- Select Team Member --</option>';
+
           data.members.forEach(member => {
-            const option = document.createElement('option');
-            option.value = member;
-            option.textContent = member;
-            nameSelect.appendChild(option);
+            const opt1 = document.createElement('option');
+            opt1.value = member;
+            opt1.textContent = member;
+            nameSelect.appendChild(opt1);
+
+            const opt2 = document.createElement('option');
+            opt2.value = member;
+            opt2.textContent = member;
+            recordMemberSelect.appendChild(opt2);
           });
+
           nameSelect.disabled = false;
+          recordMemberSelect.disabled = false;
         } else {
           nameSelect.innerHTML = '<option value="" disabled selected>No members found in Sheet</option>';
+          recordMemberSelect.innerHTML = '<option value="" disabled selected>No members found in Sheet</option>';
           showError("Could not load member list. Check the 'Members' tab in your Google Sheet.");
         }
       } catch (err) {
         nameSelect.innerHTML = '<option value="" disabled selected>Failed to load members</option>';
+        recordMemberSelect.innerHTML = '<option value="" disabled selected>Failed to load members</option>';
         showError("Error fetching team members from Google Sheet: " + err.message);
       }
     }
@@ -1014,7 +1276,7 @@
     loadTeamMembers();
     updatePreview();
 
-    document.getElementById('otForm').addEventListener('submit', function(e) {
+    document.getElementById('otForm').addEventListener('submit', async function(e) {
       e.preventDefault();
       statusDiv.textContent = "";
       statusDiv.className = "";
