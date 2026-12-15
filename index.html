@@ -51,7 +51,7 @@
         <input type="time" id="endTime" required>
       </div>
     </div>
-    <div class="hint" style="margin-top: -10px; margin-bottom: 15px;">Non-holiday weekdays require OT starting at or after 22:00 (10:00 PM) HKT.</div>
+    <div class="hint" style="margin-top: -10px; margin-bottom: 15px;">Non-holiday weekdays: any start time at or after 22:00 (10:00 PM) HKT (e.g., 22:00, 22:30, 23:15).</div>
     <div class="group">
       <label>Reason / Task</label>
       <input type="text" id="reason" required placeholder="e.g., Server migration / Incident support">
@@ -81,7 +81,6 @@
     function toHktMinutes(dateStr, timeStr) {
       const [y, m, d] = dateStr.split('-').map(Number);
       const [hh, mm] = timeStr.split(':').map(Number);
-      // Convert HKT (UTC+8) wall-clock time to epoch minutes
       return Math.floor(Date.UTC(y, m - 1, d, hh - 8, mm) / 60000);
     }
 
@@ -123,18 +122,18 @@
         return;
       }
 
-      // Check start date rule: non-holiday weekday must start at or after 22:00 HKT
+      // Non-holiday weekday can start at ANY time >= 22:00 HKT (1320 mins)
       const [startH, startM] = startTime.split(':').map(Number);
       const startClockMins = startH * 60 + startM;
       const startIsWeekend = isWeekendHkt(startDate);
       const startIsAllDayEligible = startIsWeekend || isHoliday;
 
       if (!startIsAllDayEligible && startClockMins < 1320) {
-        errorDiv.textContent = "Error: Weekday OT (non-holiday) on the start date must begin at or after 22:00 (10:00 PM) HKT.";
+        errorDiv.textContent = `Error: ${startDate} is a weekday. OT must start at or after 22:00 (10:00 PM) HKT (any time from 22:00 onward), or check Public Holiday if applicable.`;
         return;
       }
 
-      // If spanning multiple calendar days without holiday flag, check intermediate/end dates
+      // Check any additional calendar days in the range
       const [sy, sm, sd] = startDate.split('-').map(Number);
       const [ey, em, ed] = endDate.split('-').map(Number);
       const cur = new Date(Date.UTC(sy, sm - 1, sd, 12, 0, 0));
@@ -147,7 +146,7 @@
         const dayStr = `${yStr}-${mStr}-${dStr}`;
 
         if (dayStr !== startDate && !isWeekendHkt(dayStr) && !isHoliday) {
-          errorDiv.textContent = `Error: ${dayStr} is a weekday. Check Public Holiday if applicable or log weekday OT separately starting at 22:00 HKT.`;
+          errorDiv.textContent = `Error: ${dayStr} is a weekday. Check Public Holiday if applicable or log weekday OT separately starting at or after 22:00 HKT.`;
           return;
         }
         cur.setUTCDate(cur.getUTCDate() + 1);
