@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Team OT Recorder (HKT)</title>
+  <title>eStore Team OT Recorder</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -118,7 +118,7 @@
     .success { color: #1565c0; font-size: 14px; margin-top: 12px; font-weight: 600; }
     .hint { font-size: 12px; color: #486581; margin-top: 4px; }
 
-    /* Records List */
+    /* Records List (Confirmation-style rows) */
     .records-toolbar {
       display: flex;
       justify-content: space-between;
@@ -143,29 +143,37 @@
       border-radius: 8px;
       padding: 12px 14px;
       margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
     }
     .record-card.used {
       background: #f2f6fa;
-      opacity: 0.85;
+      opacity: 0.88;
     }
-    .record-title {
-      font-weight: 700;
-      color: #0f2942;
-      font-size: 14px;
-    }
-    .record-meta {
-      font-size: 12px;
-      color: #486581;
-      margin-top: 2px;
-    }
-    .record-reason {
+    .record-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 5px 0;
+      border-bottom: 1px solid #e6eff8;
       font-size: 13px;
-      color: #1f2328;
-      margin-top: 4px;
+    }
+    .record-row:last-of-type {
+      border-bottom: none;
+    }
+    .record-label {
+      color: #486581;
+      font-weight: 600;
+    }
+    .record-val {
+      color: #0f2942;
+      font-weight: 700;
+      text-align: right;
+    }
+    .record-footer {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #e6eff8;
     }
     .badge-used {
       display: inline-block;
@@ -173,12 +181,12 @@
       font-weight: 700;
       color: #0d47a1;
       background: #bbdefb;
-      padding: 3px 8px;
+      padding: 4px 10px;
       border-radius: 12px;
       white-space: nowrap;
     }
     .use-btn {
-      padding: 7px 11px;
+      padding: 6px 12px;
       border-radius: 6px;
       border: 1px solid #1976d2;
       background: #fff;
@@ -554,7 +562,7 @@
           </div>
         </div>
 
-        <div class="hint" style="margin-bottom: 15px;">Non-holiday weekdays: any start time at or after 22:00 HKT. Past 14 days only; no future time.</div>
+        <div class="hint" style="margin-bottom: 15px;">Non-holiday weekdays: any start time at or after 22:00 HKT.</div>
 
         <div class="preview-box">
           <span class="preview-label">Calculated OT Total:</span>
@@ -580,7 +588,7 @@
           </select>
           <button type="button" id="refreshRecordsBtn" class="refresh-btn">Refresh</button>
         </div>
-        <div class="hint">Marking a record as used for early leave excludes it from CL calculation in the Google Sheet.</div>
+        <div class="hint">Marking a record as used for early leave excludes it from CL calculation.</div>
       </div>
       <div id="recordsList"></div>
       <div id="recordsStatus"></div>
@@ -790,6 +798,47 @@
       return `${decimalHrs} hrs (${hrs}h ${mins}m)`;
     }
 
+    function cleanDisplayDate(val) {
+      const str = String(val || "").trim();
+      const isoMatch = str.match(/^(\d{4}-\d{2}-\d{2})/);
+      if (isoMatch) return isoMatch[1];
+      const parsed = new Date(str);
+      if (!Number.isNaN(parsed.getTime())) {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Hong_Kong',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).formatToParts(parsed);
+        const map = {};
+        parts.forEach(p => { map[p.type] = p.value; });
+        return `${map.year}-${map.month}-${map.day}`;
+      }
+      return str;
+    }
+
+    function cleanDisplayTime(val) {
+      const str = String(val || "").trim();
+      const hmMatch = str.match(/(\d{1,2}):(\d{2})/);
+      if (hmMatch) {
+        return `${String(hmMatch[1]).padStart(2, '0')}:${hmMatch[2]}`;
+      }
+      const parsed = new Date(str);
+      if (!Number.isNaN(parsed.getTime())) {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Hong_Kong',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        }).formatToParts(parsed);
+        const map = {};
+        parts.forEach(p => { map[p.type] = p.value; });
+        const hr = map.hour === '24' ? '00' : map.hour;
+        return `${hr}:${map.minute}`;
+      }
+      return str;
+    }
+
     function updatePreview() {
       statusDiv.textContent = "";
       statusDiv.className = "";
@@ -852,6 +901,23 @@
       durationPreview.className = "preview-value";
     }
 
+    function addRecordRow(parent, labelText, valueText) {
+      const row = document.createElement('div');
+      row.className = 'record-row';
+
+      const lbl = document.createElement('span');
+      lbl.className = 'record-label';
+      lbl.textContent = labelText;
+
+      const val = document.createElement('span');
+      val.className = 'record-val';
+      val.textContent = valueText;
+
+      row.appendChild(lbl);
+      row.appendChild(val);
+      parent.appendChild(row);
+    }
+
     /* Member Records Loading & Early Leave Marking */
     async function loadMemberRecords(memberName) {
       if (!memberName) {
@@ -883,40 +949,31 @@
           const card = document.createElement('div');
           card.className = `record-card ${rec.usedForEarlyLeave ? 'used' : ''}`;
 
-          const info = document.createElement('div');
-          const title = document.createElement('div');
-          title.className = 'record-title';
-          title.textContent = `${rec.startDate} ${rec.startHKT} → ${rec.endDate} ${rec.endHKT}`;
+          const startFormatted = `${cleanDisplayDate(rec.startDate)} ${cleanDisplayTime(rec.startHKT)}`;
+          const endFormatted = `${cleanDisplayDate(rec.endDate)} ${cleanDisplayTime(rec.endHKT)}`;
 
-          const meta = document.createElement('div');
-          meta.className = 'record-meta';
-          meta.textContent = `${formatTotalHours(rec.minutes)}${rec.isHoliday ? ' • Holiday' : ''}`;
+          addRecordRow(card, "Start Date & Time", startFormatted);
+          addRecordRow(card, "End Date & Time", endFormatted);
+          addRecordRow(card, "Total Hours", formatTotalHours(Number(rec.minutes || 0)));
 
-          const reason = document.createElement('div');
-          reason.className = 'record-reason';
-          reason.textContent = rec.reason || "(No reason)";
+          const footer = document.createElement('div');
+          footer.className = 'record-footer';
 
-          info.appendChild(title);
-          info.appendChild(meta);
-          info.appendChild(reason);
-
-          const actionWrap = document.createElement('div');
           if (rec.usedForEarlyLeave) {
             const badge = document.createElement('span');
             badge.className = 'badge-used';
             badge.textContent = 'Used for Early Leave';
-            actionWrap.appendChild(badge);
+            footer.appendChild(badge);
           } else {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'use-btn';
             btn.textContent = 'Mark Used for Early Leave';
             btn.addEventListener('click', () => markRecordUsed(rec.rowNumber, memberName, btn));
-            actionWrap.appendChild(btn);
+            footer.appendChild(btn);
           }
 
-          card.appendChild(info);
-          card.appendChild(actionWrap);
+          card.appendChild(footer);
           recordsList.appendChild(card);
         });
       } catch (err) {
