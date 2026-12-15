@@ -6,11 +6,31 @@
   <title>Team OT Recorder (HKT)</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; max-width: 500px; margin: 40px auto; padding: 20px; line-height: 1.5; color: #1f2328; }
-    .group { margin-bottom: 15px; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 40px 20px;
+      line-height: 1.5;
+      color: #1f2328;
+      background: #fff;
+    }
+    .container {
+      max-width: 500px;
+      margin: 0 auto;
+    }
+    .group { margin-bottom: 15px; position: relative; }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .row > div { position: relative; }
     label { display: block; font-weight: 600; margin-bottom: 5px; }
-    input[type="text"], select, button { width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #d0d7de; border-radius: 6px; font-size: 14px; background: #fff; }
+    input[type="text"], select, button {
+      width: 100%;
+      padding: 10px;
+      box-sizing: border-box;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      font-size: 14px;
+      background: #fff;
+    }
     .checkbox-group { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; }
     .checkbox-group input { width: auto; }
     .preview-box {
@@ -26,7 +46,15 @@
     .preview-label { font-size: 13px; color: #57606a; font-weight: 600; }
     .preview-value { font-size: 16px; font-weight: 700; color: #0969da; }
     .preview-value.invalid { color: #d73a49; font-size: 14px; }
-    button { background: #2ea44f; color: white; border: none; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 10px; }
+    button {
+      background: #2ea44f;
+      color: white;
+      border: none;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+    }
     button:hover { background: #2c974b; }
     button:disabled { background: #94d3a2; cursor: not-allowed; }
     .error { color: #d73a49; font-size: 14px; margin-top: 12px; font-weight: 500; }
@@ -35,54 +63,56 @@
   </style>
 </head>
 <body>
-  <h2>Log Overtime (HKT / UTC+8)</h2>
-  <form id="otForm">
-    <div class="group">
-      <label for="name">Team Member</label>
-      <select id="name" required disabled>
-        <option value="" disabled selected>Loading team members...</option>
-      </select>
-    </div>
-    <div class="group row">
-      <div>
-        <label for="startDate">Start Date (HKT)</label>
-        <input type="text" id="startDate" required>
+  <div class="container">
+    <h2>Log Overtime (HKT / UTC+8)</h2>
+    <form id="otForm">
+      <div class="group">
+        <label for="name">Team Member</label>
+        <select id="name" required disabled>
+          <option value="" disabled selected>Loading team members...</option>
+        </select>
       </div>
-      <div>
-        <label for="endDate">End Date (HKT)</label>
-        <input type="text" id="endDate" required>
+      <div class="group row">
+        <div>
+          <label for="startDate">Start Date</label>
+          <input type="text" id="startDate" required>
+        </div>
+        <div>
+          <label for="endDate">End Date</label>
+          <input type="text" id="endDate" required>
+        </div>
       </div>
-    </div>
-    <div class="group">
-      <div class="checkbox-group">
-        <input type="checkbox" id="isHoliday">
-        <label for="isHoliday" style="font-weight: normal; margin: 0;">Includes Hong Kong Public Holiday (All-day OT eligible)</label>
+      <div class="group">
+        <div class="checkbox-group">
+          <input type="checkbox" id="isHoliday">
+          <label for="isHoliday" style="font-weight: normal; margin: 0;">Includes holiday?</label>
+        </div>
       </div>
-    </div>
-    <div class="group row">
-      <div>
-        <label for="startTime">Start Time (HKT)</label>
-        <input type="text" id="startTime" required>
+      <div class="group row">
+        <div>
+          <label for="startTime">Start Time</label>
+          <input type="text" id="startTime" required>
+        </div>
+        <div>
+          <label for="endTime">End Time</label>
+          <input type="text" id="endTime" required>
+        </div>
       </div>
-      <div>
-        <label for="endTime">End Time (HKT)</label>
-        <input type="text" id="endTime" required>
-      </div>
-    </div>
-    <div class="hint" style="margin-top: -10px; margin-bottom: 15px;">Non-holiday weekdays: any start time at or after 22:00 (10:00 PM) HKT.</div>
+      <div class="hint" style="margin-top: -10px; margin-bottom: 15px;">Non-holiday weekdays: any start time at or after 22:00 HKT.</div>
 
-    <div class="preview-box">
-      <span class="preview-label">Calculated OT Total:</span>
-      <span id="durationPreview" class="preview-value">--</span>
-    </div>
+      <div class="preview-box">
+        <span class="preview-label">Calculated OT Total:</span>
+        <span id="durationPreview" class="preview-value">--</span>
+      </div>
 
-    <div class="group">
-      <label for="reason">Reason / Task</label>
-      <input type="text" id="reason" required placeholder="e.g., Mass offer update">
-    </div>
-    <button type="submit" id="submitBtn">Submit OT to Google Sheet</button>
-    <div id="statusMsg"></div>
-  </form>
+      <div class="group">
+        <label for="reason">Reason / Task</label>
+        <input type="text" id="reason" required placeholder="e.g., Mass offer update">
+      </div>
+      <button type="submit" id="submitBtn">Submit</button>
+      <div id="statusMsg"></div>
+    </form>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script>
@@ -158,11 +188,21 @@
       durationPreview.className = "preview-value";
     }
 
+    function anchorPicker(instance) {
+      const inputRect = instance.input.getBoundingClientRect();
+      const parentRect = instance.input.parentElement.getBoundingClientRect();
+      instance.calendarContainer.style.left = `${inputRect.left - parentRect.left}px`;
+      instance.calendarContainer.style.top = `${instance.input.offsetTop + instance.input.offsetHeight + 4}px`;
+      instance.calendarContainer.style.right = "auto";
+    }
+
     const startDatePicker = flatpickr("#startDate", {
       dateFormat: "Y-m-d",
       defaultDate: hkToday,
       allowInput: true,
       disableMobile: true,
+      appendTo: document.getElementById('startDate').parentElement,
+      onOpen: anchorPicker,
       onChange: function(selectedDates, dateStr) {
         if (!endDatePicker.input.value || endDatePicker.input.value < dateStr) {
           endDatePicker.setDate(dateStr, false);
@@ -176,6 +216,8 @@
       defaultDate: hkToday,
       allowInput: true,
       disableMobile: true,
+      appendTo: document.getElementById('endDate').parentElement,
+      onOpen: anchorPicker,
       onChange: updatePreview
     });
 
@@ -188,6 +230,8 @@
       defaultDate: "22:00",
       allowInput: true,
       disableMobile: true,
+      appendTo: document.getElementById('startTime').parentElement,
+      onOpen: anchorPicker,
       onChange: updatePreview
     });
 
@@ -200,6 +244,8 @@
       defaultDate: "23:00",
       allowInput: true,
       disableMobile: true,
+      appendTo: document.getElementById('endTime').parentElement,
+      onOpen: anchorPicker,
       onChange: updatePreview
     });
 
@@ -319,7 +365,7 @@
 
         const result = await response.json();
         if (result.status === "success") {
-          statusDiv.textContent = `Saved! Logged ${formatDuration(durationMins)} for ${name} to Google Sheet.`;
+          statusDiv.textContent = `Saved! Logged ${formatDuration(durationMins)} for ${name}.`;
           statusDiv.className = "success";
           document.getElementById('reason').value = "";
         } else {
