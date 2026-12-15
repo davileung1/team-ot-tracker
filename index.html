@@ -98,7 +98,7 @@
           <input type="text" id="endTime" required>
         </div>
       </div>
-      <div class="hint" style="margin-top: -10px; margin-bottom: 15px;">Non-holiday weekdays: any start time at or after 22:00 HKT.</div>
+      <div class="hint" style="margin-top: -10px; margin-bottom: 15px;">Non-holiday weekdays: any start time at or after 22:00 HKT. Past 14 days only; no future time.</div>
 
       <div class="preview-box">
         <span class="preview-label">Calculated OT Total:</span>
@@ -117,6 +117,7 @@
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script>
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0tTzdi2bhKOIjWRLyPUlp0q7VkEWcM0M7ylH6z4J5xv7h045DzArAf_2qpoGn_jcq/exec";
+    const MAX_LOOKBACK_DAYS = 14;
 
     const nameSelect = document.getElementById('name');
     const isHolidayInput = document.getElementById('isHoliday');
@@ -124,7 +125,36 @@
     const statusDiv = document.getElementById('statusMsg');
     const submitBtn = document.getElementById('submitBtn');
 
-    const hkToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Hong_Kong' }).format(new Date());
+    function getHktNowParts() {
+      const now = new Date();
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Hong_Kong',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).formatToParts(now);
+
+      const map = {};
+      parts.forEach(p => { map[p.type] = p.value; });
+      const hour = map.hour === '24' ? '00' : map.hour;
+      return {
+        date: `${map.year}-${map.month}-${map.day}`,
+        time: `${hour}:${map.minute}`
+      };
+    }
+
+    function shiftDateStr(dateStr, days) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + days, 12, 0, 0));
+      return dt.toISOString().split('T')[0];
+    }
+
+    const hktNow = getHktNowParts();
+    const hkToday = hktNow.date;
+    const minStartDate = shiftDateStr(hkToday, -MAX_LOOKBACK_DAYS);
 
     function showError(msg) {
       statusDiv.textContent = msg;
@@ -135,6 +165,11 @@
       const [y, m, d] = dateStr.split('-').map(Number);
       const [hh, mm] = timeStr.split(':').map(Number);
       return Math.floor(Date.UTC(y, m - 1, d, hh - 8, mm) / 60000);
+    }
+
+    function getNowHktMinutes() {
+      const cur = getHktNowParts();
+      return toHktMinutes(cur.date, cur.time);
     }
 
     function isWeekendHkt(dateStr) {
@@ -150,9 +185,38 @@
       return `${hrs}h ${mins}m (${totalMins} mins / ${decimalHrs} hrs)`;
     }
 
+    function syncTimeLimits() {
+      const cur = getHktNowParts();
+      const [nowH, nowM] = cur.time.split(':').map(Number);
+      const isEndToday = endDatePicker.input.value === cur.date;
+
+      if (isEndToday) {
+        endTimePicker.set('maxTime', cur.time);
+        const [endH, endM] = (endTimePicker.input.value || "00:00").split(':').map(Number);
+        if (endH * 60 + endM > nowH * 60 + nowM) {
+          endTimePicker.setDate(cur.time, false);
+        }
+      } else {
+        endTimePicker.set('maxTime', null);
+      }
+
+      const isStartToday = startDatePicker.input.value === cur.date;
+      if (isStartToday) {
+        startTimePicker.set('maxTime', cur.time);
+        const [startH, startM] = (startTimePicker.input.value || "00:00").split(':').map(Number);
+        if (startH * 60 + startM > nowH * 60 + nowM) {
+          startTimePicker.setDate(cur.time, false);
+        }
+      } else {
+        startTimePicker.set('maxTime', null);
+      }
+    }
+
     function updatePreview() {
       statusDiv.textContent = "";
       statusDiv.className = "";
+      const cur = getHktNowParts();
+      const earliestAllowed = shiftDateStr(cur.date, -MAX_LOOKBACK_DAYS);
       const startDate = startDatePicker.input.value;
       const endDate = endDatePicker.input.value;
       const startTime = startTimePicker.input.value;
@@ -164,13 +228,35 @@
         return;
       }
 
+      if (startDate < earliestAllowed) {
+        durationPreview.textContent = `Start Date older than ${MAX_LOOKBACK_DAYS} days`;
+        durationPreview.className = "preview-value invalid";
+        return;
+      }
+
+      if (startDate > cur.date || endDate > cur.date) {
+        durationPreview.textContent = "Future dates not allowed";
+        durationPreview.className = "preview-value invalid";
+        return;
+      }
+
       if (endDate < startDate) {
         durationPreview.textContent = "End Date before Start Date";
         durationPreview.className = "preview-value invalid";
         return;
       }
 
-      const durationMins = toHktMinutes(endDate, endTime) - toHktMinutes(startDate, startTime);
+      const startEpochMins = toHktMinutes(startDate, startTime);
+      const endEpochMins = toHktMinutes(endDate, endTime);
+      const nowEpochMins = toHktMinutes(cur.date, cur.time);
+
+      if (startEpochMins > nowEpochMins || endEpochMins > nowEpochMins) {
+        durationPreview.textContent = "Future time (HKT) not allowed";
+        durationPreview.className = "preview-value invalid";
+        return;
+      }
+
+      const durationMins = endEpochMins - startEpochMins;
 
       if (durationMins <= 0) {
         durationPreview.textContent = "End Time must be after Start Time";
@@ -199,14 +285,17 @@
     const startDatePicker = flatpickr("#startDate", {
       dateFormat: "Y-m-d",
       defaultDate: hkToday,
+      minDate: minStartDate,
+      maxDate: hkToday,
       allowInput: true,
       disableMobile: true,
       appendTo: document.getElementById('startDate').parentElement,
       onOpen: anchorPicker,
       onChange: function(selectedDates, dateStr) {
-        if (!endDatePicker.input.value || endDatePicker.input.value < dateStr) {
+        if (endDatePicker.input.value && endDatePicker.input.value < dateStr) {
           endDatePicker.setDate(dateStr, false);
         }
+        syncTimeLimits();
         updatePreview();
       }
     });
@@ -214,11 +303,21 @@
     const endDatePicker = flatpickr("#endDate", {
       dateFormat: "Y-m-d",
       defaultDate: hkToday,
+      minDate: minStartDate,
+      maxDate: hkToday,
       allowInput: true,
       disableMobile: true,
       appendTo: document.getElementById('endDate').parentElement,
-      onOpen: anchorPicker,
-      onChange: updatePreview
+      onOpen: function(instance) {
+        if (startDatePicker.input.value) {
+          instance.set('minDate', startDatePicker.input.value);
+        }
+        anchorPicker(instance);
+      },
+      onChange: function() {
+        syncTimeLimits();
+        updatePreview();
+      }
     });
 
     const startTimePicker = flatpickr("#startTime", {
@@ -231,7 +330,10 @@
       allowInput: true,
       disableMobile: true,
       appendTo: document.getElementById('startTime').parentElement,
-      onOpen: anchorPicker,
+      onOpen: function(instance) {
+        syncTimeLimits();
+        anchorPicker(instance);
+      },
       onChange: updatePreview
     });
 
@@ -245,10 +347,14 @@
       allowInput: true,
       disableMobile: true,
       appendTo: document.getElementById('endTime').parentElement,
-      onOpen: anchorPicker,
+      onOpen: function(instance) {
+        syncTimeLimits();
+        anchorPicker(instance);
+      },
       onChange: updatePreview
     });
 
+    syncTimeLimits();
     isHolidayInput.addEventListener('change', updatePreview);
 
     async function loadTeamMembers() {
@@ -283,6 +389,9 @@
       statusDiv.textContent = "";
       statusDiv.className = "";
 
+      const cur = getHktNowParts();
+      const earliestAllowed = shiftDateStr(cur.date, -MAX_LOOKBACK_DAYS);
+
       const name = nameSelect.value;
       const startDate = startDatePicker.input.value;
       const endDate = endDatePicker.input.value;
@@ -295,11 +404,27 @@
         return showError("Error: Please select a team member.");
       }
 
+      if (startDate < earliestAllowed) {
+        return showError(`Error: Start Date cannot be more than ${MAX_LOOKBACK_DAYS} days ago (earliest allowed: ${earliestAllowed}).`);
+      }
+
+      if (startDate > cur.date || endDate > cur.date) {
+        return showError(`Error: Future dates are not allowed (today in HKT is ${cur.date}).`);
+      }
+
       if (endDate < startDate) {
         return showError("Error: End Date cannot be earlier than Start Date.");
       }
 
-      const durationMins = toHktMinutes(endDate, endTime) - toHktMinutes(startDate, startTime);
+      const startEpochMins = toHktMinutes(startDate, startTime);
+      const endEpochMins = toHktMinutes(endDate, endTime);
+      const nowEpochMins = getNowHktMinutes();
+
+      if (startEpochMins > nowEpochMins || endEpochMins > nowEpochMins) {
+        return showError(`Error: Future date/time is not allowed (current HKT is ${cur.date} ${cur.time}).`);
+      }
+
+      const durationMins = endEpochMins - startEpochMins;
 
       if (durationMins <= 0) {
         return showError("Error: End Date & Time must be after Start Date & Time.");
@@ -321,25 +446,25 @@
 
       const [sy, sm, sd] = startDate.split('-').map(Number);
       const [ey, em, ed] = endDate.split('-').map(Number);
-      const cur = new Date(Date.UTC(sy, sm - 1, sd, 12, 0, 0));
-      const last = new Date(Date.UTC(ey, em - 1, ed, 12, 0, 0));
+      const curDay = new Date(Date.UTC(sy, sm - 1, sd, 12, 0, 0));
+      const lastDay = new Date(Date.UTC(ey, em - 1, ed, 12, 0, 0));
 
-      while (cur <= last) {
-        const yStr = cur.getUTCFullYear();
-        const mStr = String(cur.getUTCMonth() + 1).padStart(2, '0');
-        const dStr = String(cur.getUTCDate()).padStart(2, '0');
+      while (curDay <= lastDay) {
+        const yStr = curDay.getUTCFullYear();
+        const mStr = String(curDay.getUTCMonth() + 1).padStart(2, '0');
+        const dStr = String(curDay.getUTCDate()).padStart(2, '0');
         const dayStr = `${yStr}-${mStr}-${dStr}`;
 
         if (dayStr !== startDate && !isWeekendHkt(dayStr) && !isHoliday) {
           const isImmediateNextDay =
-            Math.round((cur.getTime() - Date.UTC(sy, sm - 1, sd, 12, 0, 0)) / 86400000) === 1;
+            Math.round((curDay.getTime() - Date.UTC(sy, sm - 1, sd, 12, 0, 0)) / 86400000) === 1;
           const isEndDay = dayStr === endDate;
 
           if (!(isImmediateNextDay && isEndDay && (startIsAllDayEligible || startedLateWeekday))) {
             return showError(`Error: ${dayStr} is a weekday. Check Public Holiday if applicable or log weekday OT separately starting at or after 22:00 HKT.`);
           }
         }
-        cur.setUTCDate(cur.getUTCDate() + 1);
+        curDay.setUTCDate(curDay.getUTCDate() + 1);
       }
 
       const payload = {
@@ -375,7 +500,7 @@
         showError("Network error submitting to Google Sheet: " + err.message);
       } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = "Submit OT to Google Sheet";
+        submitBtn.textContent = "Submit";
       }
     });
   </script>
