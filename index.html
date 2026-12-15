@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>eStore Team OT Recorder</title>
+  <title>Team OT Recorder (HKT)</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -72,7 +72,7 @@
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .row > div { position: relative; }
     label { display: block; font-weight: 600; margin-bottom: 5px; color: #0f2942; }
-    input[type="text"], select, .submit-btn {
+    input[type="text"], input[type="number"], select, .submit-btn {
       width: 100%;
       padding: 10px;
       box-sizing: border-box;
@@ -82,7 +82,7 @@
       background: #fff;
       color: #1f2328;
     }
-    input[type="text"]:focus, select:focus {
+    input[type="text"]:focus, input[type="number"]:focus, select:focus {
       outline: none;
       border-color: #1976d2;
       box-shadow: 0 0 0 3px rgba(25, 118, 210, 0.15);
@@ -118,7 +118,7 @@
     .success { color: #1565c0; font-size: 14px; margin-top: 12px; font-weight: 600; }
     .hint { font-size: 12px; color: #486581; margin-top: 4px; }
 
-    /* Records List (Confirmation-style rows) */
+    /* Pool Box & Early Leave Deduction */
     .records-toolbar {
       display: flex;
       justify-content: space-between;
@@ -137,16 +137,73 @@
       cursor: pointer;
     }
     .refresh-btn:hover { background: #bbdefb; }
+    .pool-card {
+      background: #eef5fc;
+      border: 1px solid #b6cde6;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+    .pool-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .pool-stat {
+      background: #fff;
+      border: 1px solid #d4e4f4;
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+    .pool-stat-label {
+      font-size: 11px;
+      color: #486581;
+      font-weight: 600;
+    }
+    .pool-stat-val {
+      font-size: 14px;
+      color: #0f2942;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .pool-use-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .pool-mins-input {
+      width: 110px !important;
+      padding: 7px 9px !important;
+      font-size: 13px !important;
+    }
+    .pool-note-input {
+      flex: 1;
+      min-width: 140px;
+      padding: 7px 9px !important;
+      font-size: 13px !important;
+    }
+    .use-btn {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: none;
+      background: #1976d2;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .use-btn:hover:not(:disabled) { background: #1565c0; }
+    .use-btn:disabled { background: #90caf9; cursor: not-allowed; }
+
     .record-card {
       background: #fff;
       border: 1px solid #cfe0f2;
       border-radius: 8px;
       padding: 12px 14px;
       margin-bottom: 10px;
-    }
-    .record-card.used {
-      background: #f2f6fa;
-      opacity: 0.88;
     }
     .record-row {
       display: flex;
@@ -156,54 +213,9 @@
       border-bottom: 1px solid #e6eff8;
       font-size: 13px;
     }
-    .record-row:last-of-type {
-      border-bottom: none;
-    }
-    .record-label {
-      color: #486581;
-      font-weight: 600;
-    }
-    .record-val {
-      color: #0f2942;
-      font-weight: 700;
-      text-align: right;
-    }
-    .record-footer {
-      display: flex;
-      justify-content: flex-end;
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px solid #e6eff8;
-    }
-    .badge-used {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 700;
-      color: #0d47a1;
-      background: #bbdefb;
-      padding: 4px 10px;
-      border-radius: 12px;
-      white-space: nowrap;
-    }
-    .use-btn {
-      padding: 6px 12px;
-      border-radius: 6px;
-      border: 1px solid #1976d2;
-      background: #fff;
-      color: #1976d2;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .use-btn:hover:not(:disabled) {
-      background: #1976d2;
-      color: #fff;
-    }
-    .use-btn:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
+    .record-row:last-child { border-bottom: none; }
+    .record-label { color: #486581; font-weight: 600; }
+    .record-val { color: #0f2942; font-weight: 700; text-align: right; }
 
     /* Calendar + Dual-Ring Analog Clock Picker Modal */
     .dtp-backdrop {
@@ -562,7 +574,7 @@
           </div>
         </div>
 
-        <div class="hint" style="margin-bottom: 15px;">Non-holiday weekdays: any start time at or after 22:00 HKT.</div>
+        <div class="hint" style="margin-bottom: 15px;">Non-holiday weekdays: any start time at or after 22:00 HKT. Past 14 days only; no future time.</div>
 
         <div class="preview-box">
           <span class="preview-label">Calculated OT Total:</span>
@@ -578,7 +590,7 @@
       </form>
     </div>
 
-    <!-- View 2: Member Records & Early Leave Marking -->
+    <!-- View 2: Member Records & Pooled Early Leave Minutes -->
     <div id="panelMyRecords" class="view-panel">
       <div class="group">
         <label for="recordMemberSelect">Select Team Member</label>
@@ -588,10 +600,32 @@
           </select>
           <button type="button" id="refreshRecordsBtn" class="refresh-btn">Refresh</button>
         </div>
-        <div class="hint">Marking a record as used for early leave excludes it from CL calculation.</div>
       </div>
-      <div id="recordsList"></div>
+
+      <div id="poolCard" class="pool-card" style="display: none;">
+        <div class="pool-stats">
+          <div class="pool-stat">
+            <div class="pool-stat-label">Total OT</div>
+            <div id="poolTotalMins" class="pool-stat-val">0m</div>
+          </div>
+          <div class="pool-stat">
+            <div class="pool-stat-label">Used Early Leave</div>
+            <div id="poolUsedMins" class="pool-stat-val">0m</div>
+          </div>
+          <div class="pool-stat">
+            <div class="pool-stat-label">Available for CL</div>
+            <div id="poolAvailMins" class="pool-stat-val">0m</div>
+          </div>
+        </div>
+        <div class="pool-use-row">
+          <input type="number" id="poolUseMinsInput" class="pool-mins-input" min="1" step="1" placeholder="Mins to use">
+          <input type="text" id="poolUseNoteInput" class="pool-note-input" placeholder="Note (optional, e.g., Early leave)">
+          <button type="button" id="poolUseBtn" class="use-btn">Use Minutes</button>
+        </div>
+      </div>
+
       <div id="recordsStatus"></div>
+      <div id="recordsList"></div>
     </div>
   </div>
 
@@ -686,6 +720,13 @@
     const nameSelect = document.getElementById('name');
     const recordMemberSelect = document.getElementById('recordMemberSelect');
     const refreshRecordsBtn = document.getElementById('refreshRecordsBtn');
+    const poolCard = document.getElementById('poolCard');
+    const poolTotalMins = document.getElementById('poolTotalMins');
+    const poolUsedMins = document.getElementById('poolUsedMins');
+    const poolAvailMins = document.getElementById('poolAvailMins');
+    const poolUseMinsInput = document.getElementById('poolUseMinsInput');
+    const poolUseNoteInput = document.getElementById('poolUseNoteInput');
+    const poolUseBtn = document.getElementById('poolUseBtn');
     const recordsList = document.getElementById('recordsList');
     const recordsStatus = document.getElementById('recordsStatus');
 
@@ -708,6 +749,7 @@
 
     let pendingPayload = null;
     let pendingDurationMins = 0;
+    let currentAvailableMins = 0;
 
     function switchTab(targetTab) {
       const isLog = targetTab === 'log';
@@ -918,9 +960,10 @@
       parent.appendChild(row);
     }
 
-    /* Member Records Loading & Early Leave Marking */
+    /* Member Records & Pooled Minutes */
     async function loadMemberRecords(memberName) {
       if (!memberName) {
+        poolCard.style.display = "none";
         recordsList.innerHTML = "";
         return;
       }
@@ -934,10 +977,23 @@
         const data = await res.json();
 
         if (data.status !== "success" || !Array.isArray(data.records)) {
+          poolCard.style.display = "none";
           recordsStatus.textContent = data.message || "Could not load records.";
           recordsStatus.className = "error";
           return;
         }
+
+        const totalMins = Number(data.totalOtMinutes || 0);
+        const usedMins = Number(data.usedEarlyLeaveMinutes || 0);
+        const availMins = Number(data.availableMinutes || 0);
+        currentAvailableMins = availMins;
+
+        poolTotalMins.textContent = `${totalMins}m`;
+        poolUsedMins.textContent = `${usedMins}m`;
+        poolAvailMins.textContent = `${availMins}m`;
+        poolUseMinsInput.max = String(Math.max(0, availMins));
+        poolUseBtn.disabled = availMins <= 0;
+        poolCard.style.display = "block";
 
         recordsStatus.textContent = "";
         if (data.records.length === 0) {
@@ -947,7 +1003,7 @@
 
         data.records.slice().reverse().forEach(rec => {
           const card = document.createElement('div');
-          card.className = `record-card ${rec.usedForEarlyLeave ? 'used' : ''}`;
+          card.className = 'record-card';
 
           const startFormatted = `${cleanDisplayDate(rec.startDate)} ${cleanDisplayTime(rec.startHKT)}`;
           const endFormatted = `${cleanDisplayDate(rec.endDate)} ${cleanDisplayTime(rec.endHKT)}`;
@@ -956,35 +1012,29 @@
           addRecordRow(card, "End Date & Time", endFormatted);
           addRecordRow(card, "Total Hours", formatTotalHours(Number(rec.minutes || 0)));
 
-          const footer = document.createElement('div');
-          footer.className = 'record-footer';
-
-          if (rec.usedForEarlyLeave) {
-            const badge = document.createElement('span');
-            badge.className = 'badge-used';
-            badge.textContent = 'Used for Early Leave';
-            footer.appendChild(badge);
-          } else {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'use-btn';
-            btn.textContent = 'Mark Used for Early Leave';
-            btn.addEventListener('click', () => markRecordUsed(rec.rowNumber, memberName, btn));
-            footer.appendChild(btn);
-          }
-
-          card.appendChild(footer);
           recordsList.appendChild(card);
         });
       } catch (err) {
+        poolCard.style.display = "none";
         recordsStatus.textContent = "Error loading records: " + err.message;
         recordsStatus.className = "error";
       }
     }
 
-    async function markRecordUsed(rowNumber, memberName, btnEl) {
-      btnEl.disabled = true;
-      btnEl.textContent = "Saving...";
+    poolUseBtn.addEventListener('click', async () => {
+      const memberName = recordMemberSelect.value;
+      const minsToUse = Number(poolUseMinsInput.value);
+      const note = poolUseNoteInput.value.trim();
+
+      if (!memberName) return;
+      if (!Number.isInteger(minsToUse) || minsToUse < 1 || minsToUse > currentAvailableMins) {
+        recordsStatus.textContent = `Enter a whole number between 1 and ${currentAvailableMins} available minutes.`;
+        recordsStatus.className = "error";
+        return;
+      }
+
+      poolUseBtn.disabled = true;
+      poolUseBtn.textContent = "Saving...";
       recordsStatus.textContent = "";
 
       try {
@@ -992,29 +1042,35 @@
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
-            action: "markEarlyLeave",
-            rowNumber,
-            usedForEarlyLeave: true
+            action: "useEarlyLeavePool",
+            name: memberName,
+            minutes: minsToUse,
+            note
           })
         });
         const result = await res.json();
         if (result.status === "success") {
-          recordsStatus.textContent = "Marked as used for early leave (excluded from CL calculation).";
+          recordsStatus.textContent = `Used ${minsToUse} mins for early leave (${result.availableMinutes} mins remaining for CL).`;
           recordsStatus.className = "success";
+          poolUseMinsInput.value = "";
+          poolUseNoteInput.value = "";
           await loadMemberRecords(memberName);
         } else {
           recordsStatus.textContent = "Update failed: " + (result.message || "Unknown error");
           recordsStatus.className = "error";
-          btnEl.disabled = false;
-          btnEl.textContent = "Mark Used for Early Leave";
+          poolUseBtn.disabled = false;
+          poolUseBtn.textContent = "Use Minutes";
         }
       } catch (err) {
         recordsStatus.textContent = "Network error: " + err.message;
         recordsStatus.className = "error";
-        btnEl.disabled = false;
-        btnEl.textContent = "Mark Used for Early Leave";
+        poolUseBtn.disabled = false;
+        poolUseBtn.textContent = "Use Minutes";
+      } finally {
+        poolUseBtn.textContent = "Use Minutes";
+        poolUseBtn.disabled = currentAvailableMins <= 0;
       }
-    }
+    });
 
     recordMemberSelect.addEventListener('change', () => {
       loadMemberRecords(recordMemberSelect.value);
