@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>eStore Team Overtime Recorder</title>
+  <title>eStore Team OT Recorder (HKT)</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -330,6 +330,88 @@
       border-radius: 4px;
     }
     .dtp-action-btn:hover { background: #e3f2fd; }
+
+    /* Confirmation Popup Modal */
+    .cfm-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(13, 38, 68, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 10000;
+      padding: 16px;
+    }
+    .cfm-backdrop.open { display: flex; }
+    .cfm-modal {
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 14px 36px rgba(13, 38, 68, 0.28);
+      width: 420px;
+      max-width: 100%;
+      overflow: hidden;
+    }
+    .cfm-header {
+      background: #1976d2;
+      color: #fff;
+      padding: 14px 18px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .cfm-body {
+      padding: 16px 18px;
+    }
+    .cfm-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid #e6eff8;
+      font-size: 14px;
+    }
+    .cfm-row:last-child {
+      border-bottom: none;
+    }
+    .cfm-label {
+      color: #486581;
+      font-weight: 600;
+    }
+    .cfm-val {
+      color: #0f2942;
+      font-weight: 700;
+      text-align: right;
+    }
+    .cfm-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 12px 18px 16px;
+      background: #f8fbff;
+      border-top: 1px solid #e3edf7;
+    }
+    .cfm-btn {
+      padding: 9px 16px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .cfm-btn-edit {
+      background: #fff;
+      color: #1565c0;
+      border-color: #90caf9;
+    }
+    .cfm-btn-edit:hover {
+      background: #e3f2fd;
+    }
+    .cfm-btn-submit {
+      background: #1976d2;
+      color: #fff;
+    }
+    .cfm-btn-submit:hover {
+      background: #1565c0;
+    }
   </style>
 </head>
 <body>
@@ -341,7 +423,7 @@
         target="_blank"
         rel="noopener noreferrer"
         class="sheet-link"
-      >View Record (read only) &rarr;</a>
+      >View Sheet (read only) &rarr;</a>
     </div>
     <form id="otForm" novalidate>
       <div class="group">
@@ -380,10 +462,10 @@
         </div>
       </div>
 
-      <div class="hint" style="margin-bottom: 15px;">Non-holiday weekdays: any start time at or after 22:00 HKT. Past 14 days only; no future time.</div>
+      <div class="hint" style="margin-bottom: 15px;">Non-holiday weekdays: any start time at or after 22:00 HKT.</div>
 
       <div class="preview-box">
-        <span class="preview-label">Calculated OT Total:</span>
+        <span class="preview-label">Overtime Total:</span>
         <span id="durationPreview" class="preview-value">--</span>
       </div>
 
@@ -394,6 +476,35 @@
       <button type="submit" id="submitBtn" class="submit-btn">Submit</button>
       <div id="statusMsg"></div>
     </form>
+  </div>
+
+  <!-- Confirmation Popup Modal -->
+  <div id="cfmBackdrop" class="cfm-backdrop" role="dialog" aria-modal="true" aria-labelledby="cfmTitle">
+    <div class="cfm-modal" onclick="event.stopPropagation()">
+      <div id="cfmTitle" class="cfm-header">Confirm Overtime Entry</div>
+      <div class="cfm-body">
+        <div class="cfm-row">
+          <span class="cfm-label">Name</span>
+          <span id="cfmName" class="cfm-val">--</span>
+        </div>
+        <div class="cfm-row">
+          <span class="cfm-label">Start Date &amp; Time</span>
+          <span id="cfmStart" class="cfm-val">--</span>
+        </div>
+        <div class="cfm-row">
+          <span class="cfm-label">End Date &amp; Time</span>
+          <span id="cfmEnd" class="cfm-val">--</span>
+        </div>
+        <div class="cfm-row">
+          <span class="cfm-label">Total Hours</span>
+          <span id="cfmTotalHours" class="cfm-val">--</span>
+        </div>
+      </div>
+      <div class="cfm-actions">
+        <button type="button" id="cfmEditBtn" class="cfm-btn cfm-btn-edit">Edit</button>
+        <button type="button" id="cfmSubmitBtn" class="cfm-btn cfm-btn-submit">Submit</button>
+      </div>
+    </div>
   </div>
 
   <!-- Calendar + Dual-Ring Analog Clock Picker Modal -->
@@ -460,6 +571,17 @@
     const statusDiv = document.getElementById('statusMsg');
     const submitBtn = document.getElementById('submitBtn');
 
+    const cfmBackdrop = document.getElementById('cfmBackdrop');
+    const cfmName = document.getElementById('cfmName');
+    const cfmStart = document.getElementById('cfmStart');
+    const cfmEnd = document.getElementById('cfmEnd');
+    const cfmTotalHours = document.getElementById('cfmTotalHours');
+    const cfmEditBtn = document.getElementById('cfmEditBtn');
+    const cfmSubmitBtn = document.getElementById('cfmSubmitBtn');
+
+    let pendingPayload = null;
+    let pendingDurationMins = 0;
+
     function getHktNowParts() {
       const now = new Date();
       const parts = new Intl.DateTimeFormat('en-CA', {
@@ -520,6 +642,13 @@
       const mins = totalMins % 60;
       const decimalHrs = (totalMins / 60).toFixed(2);
       return `${hrs}h ${mins}m (${totalMins} mins / ${decimalHrs} hrs)`;
+    }
+
+    function formatTotalHours(totalMins) {
+      const decimalHrs = (totalMins / 60).toFixed(2);
+      const hrs = Math.floor(totalMins / 60);
+      const mins = totalMins % 60;
+      return `${decimalHrs} hrs (${hrs}h ${mins}m)`;
     }
 
     function updatePreview() {
@@ -583,6 +712,62 @@
       durationPreview.textContent = formatDuration(durationMins);
       durationPreview.className = "preview-value";
     }
+
+    /* Confirmation Popup Controller */
+    function openConfirmModal(payload, durationMins) {
+      pendingPayload = payload;
+      pendingDurationMins = durationMins;
+      cfmName.textContent = payload.name;
+      cfmStart.textContent = `${payload.startDate} ${payload.startHKT}`;
+      cfmEnd.textContent = `${payload.endDate} ${payload.endHKT}`;
+      cfmTotalHours.textContent = formatTotalHours(durationMins);
+      cfmBackdrop.classList.add('open');
+    }
+
+    function closeConfirmModal() {
+      cfmBackdrop.classList.remove('open');
+    }
+
+    cfmEditBtn.addEventListener('click', () => {
+      closeConfirmModal();
+    });
+
+    cfmBackdrop.addEventListener('click', () => {
+      closeConfirmModal();
+    });
+
+    cfmSubmitBtn.addEventListener('click', async () => {
+      if (!pendingPayload) return;
+      const payloadToSend = pendingPayload;
+      const minsToLog = pendingDurationMins;
+      closeConfirmModal();
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Submitting...";
+
+      try {
+        const response = await fetch(GOOGLE_SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payloadToSend)
+        });
+
+        const result = await response.json();
+        if (result.status === "success") {
+          statusDiv.textContent = `Saved! Logged ${formatDuration(minsToLog)} for ${payloadToSend.name}.`;
+          statusDiv.className = "success";
+          document.getElementById('reason').value = "";
+          pendingPayload = null;
+        } else {
+          showError("Submission failed: " + (result.message || "Unknown error"));
+        }
+      } catch (err) {
+        showError("Network error submitting to Google Sheet: " + err.message);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Submit";
+      }
+    });
 
     /* Calendar + Dual-Ring Analog Clock Picker Controller */
     const backdrop = document.getElementById('dtpBackdrop');
@@ -704,7 +889,6 @@
       const isPm = draftHour24 >= 12;
       const h12 = draftHour24 % 12 === 0 ? 12 : draftHour24 % 12;
 
-      // Outer ring: Hours 1..12
       for (let h = 1; h <= 12; h++) {
         const rad = (h * 30 - 90) * Math.PI / 180;
         const x = center + outerRadius * Math.cos(rad);
@@ -725,7 +909,6 @@
         clockEl.appendChild(btn);
       }
 
-      // Inner ring: Minutes 00, 05, ..., 55
       for (let step = 0; step < 12; step++) {
         const mVal = step * 5;
         const rad = (mVal * 6 - 90) * Math.PI / 180;
@@ -831,7 +1014,7 @@
     loadTeamMembers();
     updatePreview();
 
-    document.getElementById('otForm').addEventListener('submit', async function(e) {
+    document.getElementById('otForm').addEventListener('submit', function(e) {
       e.preventDefault();
       statusDiv.textContent = "";
       statusDiv.className = "";
@@ -926,30 +1109,7 @@
         reason
       };
 
-      submitBtn.disabled = true;
-      submitBtn.textContent = "Submitting...";
-
-      try {
-        const response = await fetch(GOOGLE_SCRIPT_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(payload)
-        });
-
-        const result = await response.json();
-        if (result.status === "success") {
-          statusDiv.textContent = `Saved! Logged ${formatDuration(durationMins)} for ${name}.`;
-          statusDiv.className = "success";
-          document.getElementById('reason').value = "";
-        } else {
-          showError("Submission failed: " + (result.message || "Unknown error"));
-        }
-      } catch (err) {
-        showError("Network error submitting to Google Sheet: " + err.message);
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Submit";
-      }
+      openConfirmModal(payload, durationMins);
     });
   </script>
 </body>
