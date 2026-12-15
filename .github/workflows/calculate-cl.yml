@@ -1,0 +1,29 @@
+name: Calculate Bi-Monthly CL (HKT)
+
+on:
+  workflow_dispatch: # Manual trigger only
+
+permissions:
+  contents: write
+  issues: read
+
+jobs:
+  calculate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Run Calculation
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TZ: 'Asia/Hong_Kong'
+        run: node calculate.js
+      - name: Commit Report
+        run: |
+          git config user.name "OT Bot"
+          git config user.email "bot@noreply.github.com"
+          git add OT_REPORT.md
+          git commit -m "Update bi-monthly OT & CL report (HKT)" || exit 0
+          git push
