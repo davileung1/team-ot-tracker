@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Team OT Recorder (HKT)</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -22,7 +21,7 @@
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .row > div { position: relative; }
     label { display: block; font-weight: 600; margin-bottom: 5px; }
-    input[type="text"], select, button {
+    input[type="text"], select, .submit-btn {
       width: 100%;
       padding: 10px;
       box-sizing: border-box;
@@ -30,6 +29,9 @@
       border-radius: 6px;
       font-size: 14px;
       background: #fff;
+    }
+    .picker-trigger {
+      cursor: pointer;
     }
     .checkbox-group { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; }
     .checkbox-group input { width: auto; }
@@ -46,7 +48,7 @@
     .preview-label { font-size: 13px; color: #57606a; font-weight: 600; }
     .preview-value { font-size: 16px; font-weight: 700; color: #0969da; }
     .preview-value.invalid { color: #d73a49; font-size: 14px; }
-    button {
+    .submit-btn {
       background: #2ea44f;
       color: white;
       border: none;
@@ -55,11 +57,225 @@
       cursor: pointer;
       margin-top: 10px;
     }
-    button:hover { background: #2c974b; }
-    button:disabled { background: #94d3a2; cursor: not-allowed; }
+    .submit-btn:hover { background: #2c974b; }
+    .submit-btn:disabled { background: #94d3a2; cursor: not-allowed; }
     .error { color: #d73a49; font-size: 14px; margin-top: 12px; font-weight: 500; }
     .success { color: #1a7f37; font-size: 14px; margin-top: 12px; font-weight: 600; }
     .hint { font-size: 12px; color: #57606a; margin-top: 4px; }
+
+    /* Material-style Calendar + Analog Clock Picker Modal */
+    .dtp-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 16px;
+    }
+    .dtp-backdrop.open { display: flex; }
+    .dtp-modal {
+      background: #fff;
+      border-radius: 6px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+      width: 560px;
+      max-width: 100%;
+      overflow: hidden;
+    }
+    .dtp-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    @media (max-width: 540px) {
+      .dtp-body { grid-template-columns: 1fr; }
+    }
+    .dtp-left {
+      padding: 14px 16px;
+      border-right: 1px solid #eef0f2;
+    }
+    .dtp-banner {
+      background: #1976d2;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 4px;
+      margin-bottom: 12px;
+    }
+    .dtp-banner-year { font-size: 12px; opacity: 0.85; }
+    .dtp-banner-date { font-size: 20px; font-weight: 700; line-height: 1.2; }
+    .dtp-month-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .dtp-nav-btn {
+      background: none;
+      border: none;
+      font-size: 18px;
+      cursor: pointer;
+      padding: 4px 8px;
+      color: #444;
+      border-radius: 4px;
+    }
+    .dtp-nav-btn:hover { background: #f0f2f5; }
+    .dtp-weekdays, .dtp-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      gap: 2px;
+    }
+    .dtp-weekdays div {
+      font-size: 11px;
+      font-weight: 600;
+      color: #666;
+      padding: 4px 0;
+    }
+    .dtp-day {
+      height: 32px;
+      line-height: 32px;
+      font-size: 13px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: #1f2328;
+    }
+    .dtp-day:hover:not(:disabled) { background: #e3f2fd; }
+    .dtp-day.selected {
+      background: #1976d2;
+      color: #fff;
+      font-weight: 700;
+    }
+    .dtp-day:disabled {
+      color: #c5ccd4;
+      cursor: not-allowed;
+    }
+
+    .dtp-right {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .dtp-ampm-row {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .dtp-ampm-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid #d0d7de;
+      background: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    .dtp-ampm-btn.active {
+      background: #1976d2;
+      color: #fff;
+      border-color: #1976d2;
+    }
+    .dtp-mode-switch {
+      display: flex;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .dtp-mode-btn {
+      padding: 4px 8px;
+      border-radius: 4px;
+      border: 1px solid #d0d7de;
+      background: #f6f8fa;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .dtp-mode-btn.active {
+      background: #1976d2;
+      color: #fff;
+      border-color: #1976d2;
+    }
+    .dtp-clock {
+      position: relative;
+      width: 184px;
+      height: 184px;
+      border-radius: 50%;
+      background: #e0e2e5;
+      margin: 8px 0;
+      user-select: none;
+      touch-action: none;
+    }
+    .dtp-clock-hand {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 2px;
+      height: 68px;
+      background: #1976d2;
+      transform-origin: 50% 100%;
+      margin-left: -1px;
+      margin-top: -68px;
+      pointer-events: none;
+    }
+    .dtp-clock-center {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #1976d2;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    .dtp-clock-num {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      line-height: 28px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      cursor: pointer;
+      color: #1f2328;
+    }
+    .dtp-clock-num.selected {
+      background: #1976d2;
+      color: #fff;
+    }
+    .dtp-readout {
+      font-size: 14px;
+      font-weight: 700;
+      margin-top: 4px;
+      color: #1f2328;
+    }
+    .dtp-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 16px;
+      padding: 10px 20px 14px;
+    }
+    .dtp-action-btn {
+      background: none;
+      border: none;
+      color: #1976d2;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      padding: 6px 10px;
+      border-radius: 4px;
+    }
+    .dtp-action-btn:hover { background: #e3f2fd; }
   </style>
 </head>
 <body>
@@ -75,11 +291,11 @@
       <div class="group row">
         <div>
           <label for="startDate">Start Date</label>
-          <input type="text" id="startDate">
+          <input type="text" id="startDate" class="picker-trigger" readonly>
         </div>
         <div>
           <label for="endDate">End Date</label>
-          <input type="text" id="endDate">
+          <input type="text" id="endDate" class="picker-trigger" readonly>
         </div>
       </div>
       <div class="group">
@@ -91,11 +307,11 @@
       <div class="group row">
         <div>
           <label for="startTime">Start Time</label>
-          <input type="text" id="startTime">
+          <input type="text" id="startTime" class="picker-trigger" readonly>
         </div>
         <div>
           <label for="endTime">End Time</label>
-          <input type="text" id="endTime">
+          <input type="text" id="endTime" class="picker-trigger" readonly>
         </div>
       </div>
       <div class="hint" style="margin-top: -10px; margin-bottom: 15px;">Non-holiday weekdays: any start time at or after 22:00 HKT. Past 14 days only; no future time.</div>
@@ -109,17 +325,66 @@
         <label for="reason">Reason / Task</label>
         <input type="text" id="reason" placeholder="e.g., Mass offer update">
       </div>
-      <button type="submit" id="submitBtn">Submit</button>
+      <button type="submit" id="submitBtn" class="submit-btn">Submit</button>
       <div id="statusMsg"></div>
     </form>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <!-- Calendar + Analog Clock Picker Modal -->
+  <div id="dtpBackdrop" class="dtp-backdrop" role="dialog" aria-modal="true">
+    <div class="dtp-modal" onclick="event.stopPropagation()">
+      <div class="dtp-body">
+        <div class="dtp-left">
+          <div class="dtp-banner">
+            <div id="dtpBannerYear" class="dtp-banner-year">2026</div>
+            <div id="dtpBannerDate" class="dtp-banner-date">Tue, Dec 15</div>
+          </div>
+          <div class="dtp-month-nav">
+            <button type="button" id="dtpPrevMonth" class="dtp-nav-btn">&lsaquo;</button>
+            <span id="dtpMonthLabel">December 2026</span>
+            <button type="button" id="dtpNextMonth" class="dtp-nav-btn">&rsaquo;</button>
+          </div>
+          <div class="dtp-weekdays">
+            <div>S</div><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div>
+          </div>
+          <div id="dtpDays" class="dtp-days"></div>
+        </div>
+
+        <div class="dtp-right">
+          <div class="dtp-ampm-row">
+            <button type="button" id="dtpAmBtn" class="dtp-ampm-btn">AM</button>
+            <div class="dtp-mode-switch">
+              <button type="button" id="dtpHourModeBtn" class="dtp-mode-btn active">Hour</button>
+              <button type="button" id="dtpMinModeBtn" class="dtp-mode-btn">Min</button>
+            </div>
+            <button type="button" id="dtpPmBtn" class="dtp-ampm-btn">PM</button>
+          </div>
+
+          <div id="dtpClock" class="dtp-clock">
+            <div id="dtpClockHand" class="dtp-clock-hand"></div>
+            <div class="dtp-clock-center"></div>
+          </div>
+
+          <div id="dtpReadout" class="dtp-readout">Dec 15, 2026 10:00 PM</div>
+        </div>
+      </div>
+
+      <div class="dtp-footer">
+        <button type="button" id="dtpCancelBtn" class="dtp-action-btn">CANCEL</button>
+        <button type="button" id="dtpOkBtn" class="dtp-action-btn">OK</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0tTzdi2bhKOIjWRLyPUlp0q7VkEWcM0M7ylH6z4J5xv7h045DzArAf_2qpoGn_jcq/exec";
     const MAX_LOOKBACK_DAYS = 14;
 
     const nameSelect = document.getElementById('name');
+    const startDateInput = document.getElementById('startDate');
+    const endDateInput = document.getElementById('endDate');
+    const startTimeInput = document.getElementById('startTime');
+    const endTimeInput = document.getElementById('endTime');
     const isHolidayInput = document.getElementById('isHoliday');
     const durationPreview = document.getElementById('durationPreview');
     const statusDiv = document.getElementById('statusMsg');
@@ -153,8 +418,10 @@
     }
 
     const hktNow = getHktNowParts();
-    const hkToday = hktNow.date;
-    const minStartDate = shiftDateStr(hkToday, -MAX_LOOKBACK_DAYS);
+    startDateInput.value = hktNow.date;
+    endDateInput.value = hktNow.date;
+    startTimeInput.value = "22:00";
+    endTimeInput.value = "23:00";
 
     function showError(msg) {
       statusDiv.textContent = msg;
@@ -185,40 +452,15 @@
       return `${hrs}h ${mins}m (${totalMins} mins / ${decimalHrs} hrs)`;
     }
 
-    function syncTimeLimits() {
-      const cur = getHktNowParts();
-      const [nowH, nowM] = cur.time.split(':').map(Number);
-
-      if (endDatePicker.input.value === cur.date) {
-        endTimePicker.set('maxTime', cur.time);
-        const [endH, endM] = (endTimePicker.input.value || "00:00").split(':').map(Number);
-        if (endH * 60 + endM > nowH * 60 + nowM) {
-          endTimePicker.setDate(cur.time, false);
-        }
-      } else {
-        endTimePicker.set('maxTime', '23:59');
-      }
-
-      if (startDatePicker.input.value === cur.date) {
-        startTimePicker.set('maxTime', cur.time);
-        const [startH, startM] = (startTimePicker.input.value || "00:00").split(':').map(Number);
-        if (startH * 60 + startM > nowH * 60 + nowM) {
-          startTimePicker.setDate(cur.time, false);
-        }
-      } else {
-        startTimePicker.set('maxTime', '23:59');
-      }
-    }
-
     function updatePreview() {
       statusDiv.textContent = "";
       statusDiv.className = "";
       const cur = getHktNowParts();
       const earliestAllowed = shiftDateStr(cur.date, -MAX_LOOKBACK_DAYS);
-      const startDate = startDatePicker.input.value;
-      const endDate = endDatePicker.input.value;
-      const startTime = startTimePicker.input.value;
-      const endTime = endTimePicker.input.value;
+      const startDate = startDateInput.value;
+      const endDate = endDateInput.value;
+      const startTime = startTimeInput.value;
+      const endTime = endTimeInput.value;
 
       if (!startDate || !endDate || !startTime || !endTime) {
         durationPreview.textContent = "--";
@@ -272,87 +514,263 @@
       durationPreview.className = "preview-value";
     }
 
-    function anchorPicker(instance) {
-      const inputRect = instance.input.getBoundingClientRect();
-      const parentRect = instance.input.parentElement.getBoundingClientRect();
-      instance.calendarContainer.style.left = `${inputRect.left - parentRect.left}px`;
-      instance.calendarContainer.style.top = `${instance.input.offsetTop + instance.input.offsetHeight + 4}px`;
-      instance.calendarContainer.style.right = "auto";
+    /* Calendar + Analog Clock Picker Controller */
+    const backdrop = document.getElementById('dtpBackdrop');
+    const bannerYear = document.getElementById('dtpBannerYear');
+    const bannerDate = document.getElementById('dtpBannerDate');
+    const monthLabel = document.getElementById('dtpMonthLabel');
+    const daysContainer = document.getElementById('dtpDays');
+    const amBtn = document.getElementById('dtpAmBtn');
+    const pmBtn = document.getElementById('dtpPmBtn');
+    const hourModeBtn = document.getElementById('dtpHourModeBtn');
+    const minModeBtn = document.getElementById('dtpMinModeBtn');
+    const clockEl = document.getElementById('dtpClock');
+    const clockHand = document.getElementById('dtpClockHand');
+    const readoutEl = document.getElementById('dtpReadout');
+
+    const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    const SHORT_MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const SHORT_DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+    let activeTarget = null; // 'start' or 'end'
+    let draftDate = hktNow.date;
+    let viewYear = 2026;
+    let viewMonth = 11; // 0-indexed
+    let draftHour24 = 22;
+    let draftMinute = 0;
+    let clockMode = 'hour'; // 'hour' or 'minute'
+
+    function clampDraftToAllowed() {
+      const cur = getHktNowParts();
+      const earliest = shiftDateStr(cur.date, -MAX_LOOKBACK_DAYS);
+      if (draftDate < earliest) draftDate = earliest;
+      if (draftDate > cur.date) draftDate = cur.date;
+
+      const timeStr = `${String(draftHour24).padStart(2, '0')}:${String(draftMinute).padStart(2, '0')}`;
+      if (toHktMinutes(draftDate, timeStr) > toHktMinutes(cur.date, cur.time)) {
+        const [nh, nm] = cur.time.split(':').map(Number);
+        draftHour24 = nh;
+        draftMinute = nm;
+      }
     }
 
-    const startDatePicker = flatpickr("#startDate", {
-      dateFormat: "Y-m-d",
-      defaultDate: hkToday,
-      minDate: minStartDate,
-      maxDate: hkToday,
-      allowInput: true,
-      disableMobile: true,
-      appendTo: document.getElementById('startDate').parentElement,
-      onOpen: anchorPicker,
-      onChange: function(selectedDates, dateStr) {
-        if (endDatePicker.input.value && endDatePicker.input.value < dateStr) {
-          endDatePicker.setDate(dateStr, false);
-        }
-        syncTimeLimits();
-        updatePreview();
+    function openPicker(target) {
+      activeTarget = target;
+      const cur = getHktNowParts();
+      const rawDate = (target === 'start' ? startDateInput.value : endDateInput.value) || cur.date;
+      const rawTime = (target === 'start' ? startTimeInput.value : endTimeInput.value) || "22:00";
+
+      draftDate = rawDate;
+      const [hh, mm] = rawTime.split(':').map(Number);
+      draftHour24 = Number.isFinite(hh) ? hh : 22;
+      draftMinute = Number.isFinite(mm) ? mm : 0;
+      clockMode = 'hour';
+      clampDraftToAllowed();
+
+      const [y, m] = draftDate.split('-').map(Number);
+      viewYear = y;
+      viewMonth = m - 1;
+
+      renderPicker();
+      backdrop.classList.add('open');
+    }
+
+    function closePicker() {
+      backdrop.classList.remove('open');
+      activeTarget = null;
+    }
+
+    function renderPicker() {
+      const cur = getHktNowParts();
+      const earliest = shiftDateStr(cur.date, -MAX_LOOKBACK_DAYS);
+      const maxDate = activeTarget === 'start' ? endDateInput.value || cur.date : cur.date;
+      const minDate = activeTarget === 'end' && startDateInput.value > earliest ? startDateInput.value : earliest;
+
+      const [dy, dm, dd] = draftDate.split('-').map(Number);
+      const dObj = new Date(Date.UTC(dy, dm - 1, dd, 12, 0, 0));
+      bannerYear.textContent = dy;
+      bannerDate.textContent = `${SHORT_DAYS[dObj.getUTCDay()]}, ${SHORT_MONTHS[dm - 1]} ${dd}`;
+
+      monthLabel.textContent = `${MONTH_NAMES[viewMonth]} ${viewYear}`;
+      daysContainer.innerHTML = "";
+
+      const firstWeekday = new Date(Date.UTC(viewYear, viewMonth, 1, 12, 0, 0)).getUTCDay();
+      const daysInMonth = new Date(Date.UTC(viewYear, viewMonth + 1, 0, 12, 0, 0)).getUTCDate();
+
+      for (let i = 0; i < firstWeekday; i++) {
+        const blank = document.createElement('div');
+        daysContainer.appendChild(blank);
       }
-    });
 
-    const endDatePicker = flatpickr("#endDate", {
-      dateFormat: "Y-m-d",
-      defaultDate: hkToday,
-      minDate: minStartDate,
-      maxDate: hkToday,
-      allowInput: true,
-      disableMobile: true,
-      appendTo: document.getElementById('endDate').parentElement,
-      onOpen: function(instance) {
-        if (startDatePicker.input.value) {
-          instance.set('minDate', startDatePicker.input.value);
-        }
-        anchorPicker(instance);
-      },
-      onChange: function() {
-        syncTimeLimits();
-        updatePreview();
+      for (let day = 1; day <= daysInMonth; day++) {
+        const cellDate = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'dtp-day';
+        btn.textContent = day;
+        btn.disabled = cellDate < minDate || cellDate > maxDate;
+        if (cellDate === draftDate) btn.classList.add('selected');
+
+        btn.addEventListener('click', () => {
+          draftDate = cellDate;
+          clampDraftToAllowed();
+          renderPicker();
+        });
+        daysContainer.appendChild(btn);
       }
+
+      const isPm = draftHour24 >= 12;
+      amBtn.classList.toggle('active', !isPm);
+      pmBtn.classList.toggle('active', isPm);
+      hourModeBtn.classList.toggle('active', clockMode === 'hour');
+      minModeBtn.classList.toggle('active', clockMode === 'minute');
+
+      renderClockDial();
+
+      const h12 = draftHour24 % 12 === 0 ? 12 : draftHour24 % 12;
+      const ampmLabel = isPm ? 'PM' : 'AM';
+      readoutEl.textContent = `${SHORT_MONTHS[dm - 1]} ${dd}, ${dy} ${h12}:${String(draftMinute).padStart(2, '0')} ${ampmLabel}`;
+    }
+
+    function renderClockDial() {
+      clockEl.querySelectorAll('.dtp-clock-num').forEach(n => n.remove());
+      const radius = 72;
+      const center = 92;
+
+      if (clockMode === 'hour') {
+        const h12 = draftHour24 % 12 === 0 ? 12 : draftHour24 % 12;
+        for (let h = 1; h <= 12; h++) {
+          const angleDeg = h * 30;
+          const rad = (angleDeg - 90) * Math.PI / 180;
+          const x = center + radius * Math.cos(rad);
+          const y = center + radius * Math.sin(rad);
+
+          const numEl = document.createElement('div');
+          numEl.className = 'dtp-clock-num';
+          if (h === h12) numEl.classList.add('selected');
+          numEl.style.left = `${x}px`;
+          numEl.style.top = `${y}px`;
+          numEl.textContent = h;
+          numEl.addEventListener('click', () => {
+            const isPm = draftHour24 >= 12;
+            draftHour24 = isPm ? (h % 12) + 12 : (h % 12);
+            clampDraftToAllowed();
+            clockMode = 'minute';
+            renderPicker();
+          });
+          clockEl.appendChild(numEl);
+        }
+        clockHand.style.transform = `rotate(${h12 * 30}deg)`;
+      } else {
+        for (let step = 0; step < 12; step++) {
+          const mVal = step * 5;
+          const angleDeg = mVal * 6;
+          const rad = (angleDeg - 90) * Math.PI / 180;
+          const x = center + radius * Math.cos(rad);
+          const y = center + radius * Math.sin(rad);
+
+          const numEl = document.createElement('div');
+          numEl.className = 'dtp-clock-num';
+          if (Math.abs(draftMinute - mVal) < 3) numEl.classList.add('selected');
+          numEl.style.left = `${x}px`;
+          numEl.style.top = `${y}px`;
+          numEl.textContent = String(mVal).padStart(2, '0');
+          numEl.addEventListener('click', () => {
+            draftMinute = mVal;
+            clampDraftToAllowed();
+            renderPicker();
+          });
+          clockEl.appendChild(numEl);
+        }
+        clockHand.style.transform = `rotate(${draftMinute * 6}deg)`;
+      }
+    }
+
+    function updateClockFromPointer(clientX, clientY) {
+      const rect = clockEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = clientX - cx;
+      const dy = clientY - cy;
+      let deg = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+      if (deg < 0) deg += 360;
+
+      if (clockMode === 'hour') {
+        let h12 = Math.round(deg / 30) % 12;
+        if (h12 === 0) h12 = 12;
+        const isPm = draftHour24 >= 12;
+        draftHour24 = isPm ? (h12 % 12) + 12 : (h12 % 12);
+      } else {
+        draftMinute = Math.round(deg / 6) % 60;
+      }
+      clampDraftToAllowed();
+      renderPicker();
+    }
+
+    let draggingClock = false;
+    clockEl.addEventListener('pointerdown', (e) => {
+      draggingClock = true;
+      updateClockFromPointer(e.clientX, e.clientY);
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (draggingClock) updateClockFromPointer(e.clientX, e.clientY);
+    });
+    window.addEventListener('pointerup', () => {
+      draggingClock = false;
     });
 
-    const startTimePicker = flatpickr("#startTime", {
-      enableTime: true,
-      noCalendar: true,
-      dateFormat: "H:i",
-      time_24hr: true,
-      minuteIncrement: 5,
-      defaultDate: "22:00",
-      allowInput: true,
-      disableMobile: true,
-      appendTo: document.getElementById('startTime').parentElement,
-      onOpen: function(instance) {
-        syncTimeLimits();
-        anchorPicker(instance);
-      },
-      onChange: updatePreview
+    amBtn.addEventListener('click', () => {
+      if (draftHour24 >= 12) draftHour24 -= 12;
+      clampDraftToAllowed();
+      renderPicker();
+    });
+    pmBtn.addEventListener('click', () => {
+      if (draftHour24 < 12) draftHour24 += 12;
+      clampDraftToAllowed();
+      renderPicker();
+    });
+    hourModeBtn.addEventListener('click', () => {
+      clockMode = 'hour';
+      renderPicker();
+    });
+    minModeBtn.addEventListener('click', () => {
+      clockMode = 'minute';
+      renderPicker();
     });
 
-    const endTimePicker = flatpickr("#endTime", {
-      enableTime: true,
-      noCalendar: true,
-      dateFormat: "H:i",
-      time_24hr: true,
-      minuteIncrement: 5,
-      defaultDate: "23:00",
-      allowInput: true,
-      disableMobile: true,
-      appendTo: document.getElementById('endTime').parentElement,
-      onOpen: function(instance) {
-        syncTimeLimits();
-        anchorPicker(instance);
-      },
-      onChange: updatePreview
+    document.getElementById('dtpPrevMonth').addEventListener('click', () => {
+      viewMonth--;
+      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+      renderPicker();
+    });
+    document.getElementById('dtpNextMonth').addEventListener('click', () => {
+      viewMonth++;
+      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      renderPicker();
     });
 
-    syncTimeLimits();
+    document.getElementById('dtpCancelBtn').addEventListener('click', closePicker);
+    backdrop.addEventListener('click', closePicker);
+
+    document.getElementById('dtpOkBtn').addEventListener('click', () => {
+      clampDraftToAllowed();
+      const formattedTime = `${String(draftHour24).padStart(2, '0')}:${String(draftMinute).padStart(2, '0')}`;
+      if (activeTarget === 'start') {
+        startDateInput.value = draftDate;
+        startTimeInput.value = formattedTime;
+        if (endDateInput.value < draftDate) endDateInput.value = draftDate;
+      } else if (activeTarget === 'end') {
+        endDateInput.value = draftDate;
+        endTimeInput.value = formattedTime;
+      }
+      closePicker();
+      updatePreview();
+    });
+
+    startDateInput.addEventListener('click', () => openPicker('start'));
+    startTimeInput.addEventListener('click', () => openPicker('start'));
+    endDateInput.addEventListener('click', () => openPicker('end'));
+    endTimeInput.addEventListener('click', () => openPicker('end'));
     isHolidayInput.addEventListener('change', updatePreview);
 
     async function loadTeamMembers() {
@@ -391,11 +809,11 @@
       const earliestAllowed = shiftDateStr(cur.date, -MAX_LOOKBACK_DAYS);
 
       const name = nameSelect.value;
-      const startDate = startDatePicker.input.value.trim();
-      const endDate = endDatePicker.input.value.trim();
+      const startDate = startDateInput.value.trim();
+      const endDate = endDateInput.value.trim();
       const isHoliday = isHolidayInput.checked;
-      const startTime = startTimePicker.input.value.trim();
-      const endTime = endTimePicker.input.value.trim();
+      const startTime = startTimeInput.value.trim();
+      const endTime = endTimeInput.value.trim();
       const reason = document.getElementById('reason').value.trim();
 
       if (!name) return showError("Error: Please select a team member.");
