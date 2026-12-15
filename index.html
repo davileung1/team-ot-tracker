@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Team Overtime &amp; Leave (HKT)</title>
+  <title>eStore Team Overtime &amp; Leave</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -118,7 +118,7 @@
     .success { color: #1565c0; font-size: 14px; margin-top: 12px; font-weight: 600; }
     .hint { font-size: 12px; color: #486581; margin-top: 4px; }
 
-    /* Pool Box & Period Cards */
+    /* Period Cards */
     .records-toolbar {
       display: flex;
       justify-content: space-between;
@@ -137,35 +137,6 @@
       cursor: pointer;
     }
     .refresh-btn:hover { background: #bbdefb; }
-    .pool-card {
-      background: #eef5fc;
-      border: 1px solid #b6cde6;
-      border-radius: 8px;
-      padding: 12px 14px;
-      margin-bottom: 14px;
-    }
-    .pool-stats {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-    .pool-stat {
-      background: #fff;
-      border: 1px solid #d4e4f4;
-      border-radius: 6px;
-      padding: 8px 10px;
-    }
-    .pool-stat-label {
-      font-size: 11px;
-      color: #486581;
-      font-weight: 600;
-    }
-    .pool-stat-val {
-      font-size: 14px;
-      color: #0f2942;
-      font-weight: 700;
-      margin-top: 2px;
-    }
 
     .period-card {
       background: #fff;
@@ -690,7 +661,7 @@
 <body>
   <div class="container">
     <div class="top-bar">
-      <h2>Overtime &amp; Leave (HKT)</h2>
+      <h2>Overtime &amp; Leave</h2>
       <a
         href="https://docs.google.com/spreadsheets/d/1KhoENKQ9eimisrskXGRpZBaUAhh5zV_6IG6HsITbevY/edit?usp=sharing"
         target="_blank"
@@ -769,24 +740,6 @@
           </select>
           <button type="button" id="refreshRecordsBtn" class="refresh-btn">Refresh</button>
         </div>
-      </div>
-
-      <div id="poolCard" class="pool-card" style="display: none;">
-        <div class="pool-stats">
-          <div class="pool-stat">
-            <div class="pool-stat-label">Total Earned</div>
-            <div id="poolTotalMins" class="pool-stat-val">0m</div>
-          </div>
-          <div class="pool-stat">
-            <div class="pool-stat-label">Used (Early Leave &amp; CL)</div>
-            <div id="poolUsedMins" class="pool-stat-val">0m</div>
-          </div>
-          <div class="pool-stat">
-            <div class="pool-stat-label">Available Now</div>
-            <div id="poolAvailMins" class="pool-stat-val">0m</div>
-          </div>
-        </div>
-        <div id="poolExpiredHint" class="hint" style="display: none;"></div>
       </div>
 
       <div id="recordsStatus"></div>
@@ -888,11 +841,6 @@
     const nameSelect = document.getElementById('name');
     const recordMemberSelect = document.getElementById('recordMemberSelect');
     const refreshRecordsBtn = document.getElementById('refreshRecordsBtn');
-    const poolCard = document.getElementById('poolCard');
-    const poolTotalMins = document.getElementById('poolTotalMins');
-    const poolUsedMins = document.getElementById('poolUsedMins');
-    const poolAvailMins = document.getElementById('poolAvailMins');
-    const poolExpiredHint = document.getElementById('poolExpiredHint');
     const periodsList = document.getElementById('periodsList');
     const pastPeriodsList = document.getElementById('pastPeriodsList');
     const recordsHeading = document.getElementById('recordsHeading');
@@ -1352,7 +1300,7 @@
         const totalExpiredEarned = expiredPeriods.reduce((sum, p) => sum + Number(p.earnedMinutes || 0), 0);
 
         const groupCard = document.createElement('div');
-        groupCard.className = 'past-group-card'; // collapsed by default
+        groupCard.className = 'past-group-card';
 
         const toggleBtn = document.createElement('button');
         toggleBtn.type = 'button';
@@ -1401,7 +1349,6 @@
     /* Member Records & Period Pools */
     async function loadMemberRecords(memberName) {
       if (!memberName) {
-        poolCard.style.display = "none";
         periodsList.innerHTML = "";
         pastPeriodsList.innerHTML = "";
         recordsHeading.style.display = "none";
@@ -1421,28 +1368,10 @@
         const data = await res.json();
 
         if (data.status !== "success" || !Array.isArray(data.records)) {
-          poolCard.style.display = "none";
           recordsStatus.textContent = data.message || "Unable to load records.";
           recordsStatus.className = "error";
           return;
         }
-
-        const totalMins = Number(data.totalOtMinutes || 0);
-        const usedMins = Number(data.usedEarlyLeaveMinutes || 0);
-        const availMins = Number(data.availableMinutes || 0);
-        const expiredMins = Number(data.expiredUnspentMinutes || 0);
-
-        poolTotalMins.textContent = `${totalMins}m (${(totalMins / 60).toFixed(2)}h)`;
-        poolUsedMins.textContent = `${usedMins}m (${(usedMins / 60).toFixed(2)}h)`;
-        poolAvailMins.textContent = `${availMins}m (${(availMins / 60).toFixed(2)}h)`;
-
-        if (expiredMins > 0) {
-          poolExpiredHint.textContent = `${expiredMins}m from past periods expired after their usage window closed.`;
-          poolExpiredHint.style.display = "block";
-        } else {
-          poolExpiredHint.style.display = "none";
-        }
-        poolCard.style.display = "block";
 
         renderPeriods(memberName, data.periods || []);
 
@@ -1469,7 +1398,6 @@
           recordsList.appendChild(card);
         });
       } catch (err) {
-        poolCard.style.display = "none";
         recordsStatus.textContent = "Error loading records: " + err.message;
         recordsStatus.className = "error";
       }
