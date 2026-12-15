@@ -4,8 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Team OT Recorder (HKT)</title>
-  <!-- Flatpickr Modern Date & Time Picker -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   <style>
     :root {
       --bg: #f4f6f9;
@@ -84,7 +82,7 @@
       background: #dafbe1;
     }
 
-    input[type="text"], select {
+    input[type="text"], input[type="date"], input[type="time"], select {
       width: 100%;
       padding: 10px 12px;
       border: 1px solid var(--border);
@@ -92,15 +90,13 @@
       font-size: 14px;
       background: #fff;
       color: var(--text);
-      transition: border-color 0.15s, box-shadow 0.15s;
     }
-    input[type="text"]:focus, select:focus {
+    input:focus, select:focus {
       outline: none;
       border-color: var(--primary);
       box-shadow: 0 0 0 3px rgba(9, 105, 218, 0.15);
     }
 
-    /* Quick Preset & Duration Chips */
     .chips-label {
       font-size: 12px;
       font-weight: 600;
@@ -123,7 +119,6 @@
       padding: 5px 10px;
       border-radius: 999px;
       cursor: pointer;
-      transition: all 0.15s;
     }
     .chip:hover {
       background: var(--primary-soft);
@@ -145,7 +140,6 @@
     }
     .checkbox-card input { width: 16px; height: 16px; cursor: pointer; }
 
-    /* Live Calculation Summary Card */
     .summary-box {
       background: #f6f8fa;
       border: 1px solid var(--border);
@@ -181,6 +175,431 @@
       font-size: 15px;
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.15s;
     }
-    .
+    .submit-btn:hover { background: var(--green-hover); }
+    .submit-btn:disabled { background: #94d3a2; cursor: not-allowed; }
+
+    .status {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      display: none;
+    }
+    .status.error { display: block; background: var(--red-soft); color: var(--red); border: 1px solid #ff818266; }
+    .status.success { display: block; background: #dafbe1; color: #1a7f37; border: 1px solid #4ac26b66; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <h2>Log Overtime</h2>
+      <span class="tz-badge">HKT (UTC+8)</span>
+    </div>
+
+    <form id="otForm">
+      <div class="group">
+        <label for="name">Team Member</label>
+        <select id="name" required disabled>
+          <option value="" disabled selected>Loading team members...</option>
+        </select>
+      </div>
+
+      <div class="group">
+        <span class="chips-label">Quick Fill Presets:</span>
+        <div class="chips">
+          <button type="button" class="chip" id="presetLastNight">Last Night 22:00 → Now</button>
+          <button type="button" class="chip" id="presetTonight">Tonight 22:00 → 00:00</button>
+          <button type="button" class="chip" id="presetWeekend">Weekend 10:00 → 18:00</button>
+        </div>
+      </div>
+
+      <div class="group row">
+        <div>
+          <label for="startDate">
+            <span>Start Date</span>
+            <span id="startDayTag" class="day-tag">--</span>
+          </label>
+          <input type="date" id="startDate" required>
+        </div>
+        <div>
+          <label for="endDate">
+            <span>End Date</span>
+            <span id="endDayTag" class="day-tag">--</span>
+          </label>
+          <input type="date" id="endDate" required>
+        </div>
+      </div>
+
+      <div class="group">
+        <label class="checkbox-card" for="isHoliday">
+          <input type="checkbox" id="isHoliday">
+          <span>Includes Hong Kong Public Holiday (All-day OT eligible)</span>
+        </label>
+      </div>
+
+      <div class="group row">
+        <div>
+          <label for="startTime">Start Time (HKT)</label>
+          <input type="time" id="startTime" value="22:00" required>
+        </div>
+        <div>
+          <label for="endTime">End Time (HKT)</label>
+          <input type="time" id="endTime" value="23:00" required>
+        </div>
+      </div>
+
+      <div class="group">
+        <span class="chips-label">Set End Time Duration from Start:</span>
+        <div class="chips">
+          <button type="button" class="chip duration-btn" data-mins="30">30 mins</button>
+          <button type="button" class="chip duration-btn" data-mins="60">1 hr</button>
+          <button type="button" class="chip duration-btn" data-mins="120">2 hrs</button>
+          <button type="button" class="chip duration-btn" data-mins="240">4 hrs (0.5d CL)</button>
+          <button type="button" class="chip duration-btn" data-mins="480">8 hrs (1.0d CL)</button>
+        </div>
+      </div>
+
+      <div class="summary-box">
+        <div class="summary-top">
+          <span class="summary-title">Calculated OT Total</span>
+          <span id="durationPreview" class="summary-value">--</span>
+        </div>
+        <div class="summary-sub">
+          <span>Weekdays: start ≥ 22:00 HKT | Min 30m</span>
+          <span id="clHint"></span>
+        </div>
+      </div>
+
+      <div class="group">
+        <label for="reason">Reason / Task</label>
+        <input type="text" id="reason" required placeholder="e.g., Mass offer update / Deployment">
+      </div>
+
+      <button type="submit" id="submitBtn" class="submit-btn">Submit OT to Google Sheet</button>
+      <div id="statusMsg" class="status"></div>
+    </form>
+  </div>
+
+  <script>
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0tTzdi2bhKOIjWRLyPUlp0q7VkEWcM0M7ylH6z4J5xv7h045DzArAf_2qpoGn_jcq/exec";
+
+    const nameSelect = document.getElementById('name');
+    const startDateInput = document.getElementById('startDate');
+    const endDateInput = document.getElementById('endDate');
+    const startTimeInput = document.getElementById('startTime');
+    const endTimeInput = document.getElementById('endTime');
+    const isHolidayInput = document.getElementById('isHoliday');
+    const durationPreview = document.getElementById('durationPreview');
+    const clHint = document.getElementById('clHint');
+    const statusDiv = document.getElementById('statusMsg');
+    const submitBtn = document.getElementById('submitBtn');
+    const startDayTag = document.getElementById('startDayTag');
+    const endDayTag = document.getElementById('endDayTag');
+
+    function getHktNowParts() {
+      const now = new Date();
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Hong_Kong',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).formatToParts(now);
+
+      const map = {};
+      parts.forEach(p => { map[p.type] = p.value; });
+      const hour = map.hour === '24' ? '00' : map.hour;
+      return {
+        date: `${map.year}-${map.month}-${map.day}`,
+        time: `${hour}:${map.minute}`
+      };
+    }
+
+    function shiftDateStr(dateStr, days) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + days, 12, 0, 0));
+      return dt.toISOString().split('T')[0];
+    }
+
+    function getDayInfo(dateStr) {
+      if (!dateStr) return { label: '--', isWeekend: false };
+      const dt = new Date(`${dateStr}T12:00:00+08:00`);
+      const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const day = dt.getUTCDay();
+      return { label: names[day], isWeekend: day === 0 || day === 6 };
+    }
+
+    function updateDayTags() {
+      const sInfo = getDayInfo(startDateInput.value);
+      startDayTag.textContent = sInfo.label;
+      startDayTag.className = sInfo.isWeekend ? 'day-tag weekend' : 'day-tag';
+
+      const eInfo = getDayInfo(endDateInput.value);
+      endDayTag.textContent = eInfo.label;
+      endDayTag.className = eInfo.isWeekend ? 'day-tag weekend' : 'day-tag';
+    }
+
+    function toHktMinutes(dateStr, timeStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const [hh, mm] = timeStr.split(':').map(Number);
+      return Math.floor(Date.UTC(y, m - 1, d, hh - 8, mm) / 60000);
+    }
+
+    function isWeekendHkt(dateStr) {
+      return getDayInfo(dateStr).isWeekend;
+    }
+
+    function formatDuration(totalMins) {
+      const hrs = Math.floor(totalMins / 60);
+      const mins = totalMins % 60;
+      const decimalHrs = (totalMins / 60).toFixed(2);
+      return `${hrs}h ${mins}m (${decimalHrs} hrs)`;
+    }
+
+    function showStatus(msg, type) {
+      statusDiv.textContent = msg;
+      statusDiv.className = `status ${type}`;
+    }
+
+    function updatePreview() {
+      statusDiv.className = "status";
+      statusDiv.textContent = "";
+
+      const startDate = startDateInput.value;
+      const endDate = endDateInput.value;
+      const startTime = startTimeInput.value;
+      const endTime = endTimeInput.value;
+
+      if (!startDate || !endDate || !startTime || !endTime) {
+        durationPreview.textContent = "--";
+        durationPreview.className = "summary-value";
+        clHint.textContent = "";
+        return;
+      }
+
+      if (endDate < startDate) {
+        durationPreview.textContent = "End Date before Start Date";
+        durationPreview.className = "summary-value invalid";
+        clHint.textContent = "";
+        return;
+      }
+
+      const durationMins = toHktMinutes(endDate, endTime) - toHktMinutes(startDate, startTime);
+
+      if (durationMins <= 0) {
+        durationPreview.textContent = "End Time must be after Start Time";
+        durationPreview.className = "summary-value invalid";
+        clHint.textContent = "";
+        return;
+      }
+
+      if (durationMins < 30) {
+        durationPreview.textContent = `${durationMins} mins (Min 30m)`;
+        durationPreview.className = "summary-value invalid";
+        clHint.textContent = "";
+        return;
+      }
+
+      durationPreview.textContent = formatDuration(durationMins);
+      durationPreview.className = "summary-value";
+
+      const clDays = Math.floor(durationMins / 240) * 0.5;
+      const remMins = durationMins % 240;
+      const remH = Math.floor(remMins / 60);
+      const remM = remMins % 60;
+      clHint.textContent = clDays > 0
+        ? `≈ ${clDays}d CL` + (remMins > 0 ? ` + ${remH}h ${remM}m EL` : '')
+        : `≈ ${remH}h ${remM}m Early Leave pool`;
+    }
+
+    const hktNow = getHktNowParts();
+    startDateInput.value = hktNow.date;
+    endDateInput.value = hktNow.date;
+
+    startDateInput.addEventListener('change', () => {
+      if (!endDateInput.value || endDateInput.value < startDateInput.value) {
+        endDateInput.value = startDateInput.value;
+      }
+      updateDayTags();
+      updatePreview();
+    });
+
+    endDateInput.addEventListener('change', () => {
+      updateDayTags();
+      updatePreview();
+    });
+
+    startTimeInput.addEventListener('input', updatePreview);
+    endTimeInput.addEventListener('input', updatePreview);
+    isHolidayInput.addEventListener('change', updatePreview);
+
+    document.getElementById('presetLastNight').addEventListener('click', () => {
+      const nowParts = getHktNowParts();
+      startDateInput.value = shiftDateStr(nowParts.date, -1);
+      endDateInput.value = nowParts.date;
+      startTimeInput.value = "22:00";
+      endTimeInput.value = nowParts.time;
+      updateDayTags();
+      updatePreview();
+    });
+
+    document.getElementById('presetTonight').addEventListener('click', () => {
+      const nowParts = getHktNowParts();
+      startDateInput.value = nowParts.date;
+      endDateInput.value = shiftDateStr(nowParts.date, 1);
+      startTimeInput.value = "22:00";
+      endTimeInput.value = "00:00";
+      updateDayTags();
+      updatePreview();
+    });
+
+    document.getElementById('presetWeekend').addEventListener('click', () => {
+      const nowParts = getHktNowParts();
+      startDateInput.value = nowParts.date;
+      endDateInput.value = nowParts.date;
+      startTimeInput.value = "10:00";
+      endTimeInput.value = "18:00";
+      updateDayTags();
+      updatePreview();
+    });
+
+    document.querySelectorAll('.duration-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const addMins = Number(btn.dataset.mins);
+        const startDate = startDateInput.value;
+        const startTime = startTimeInput.value || "22:00";
+        if (!startDate) return;
+
+        const [y, m, d] = startDate.split('-').map(Number);
+        const [hh, mm] = startTime.split(':').map(Number);
+        const endUtc = new Date(Date.UTC(y, m - 1, d, hh, mm + addMins));
+
+        endDateInput.value = endUtc.toISOString().split('T')[0];
+        endTimeInput.value = `${String(endUtc.getUTCHours()).padStart(2, '0')}:${String(endUtc.getUTCMinutes()).padStart(2, '0')}`;
+        updateDayTags();
+        updatePreview();
+      });
+    });
+
+    async function loadTeamMembers() {
+      try {
+        const res = await fetch(GOOGLE_SCRIPT_URL);
+        const data = await res.json();
+
+        if (data.status === "success" && Array.isArray(data.members) && data.members.length > 0) {
+          nameSelect.innerHTML = '<option value="" disabled selected>-- Select Team Member --</option>';
+          data.members.forEach(member => {
+            const option = document.createElement('option');
+            option.value = member;
+            option.textContent = member;
+            nameSelect.appendChild(option);
+          });
+          nameSelect.disabled = false;
+        } else {
+          nameSelect.innerHTML = '<option value="" disabled selected>No members found in Sheet</option>';
+          showStatus("Could not load member list. Check the 'Members' tab in your Google Sheet.", "error");
+        }
+      } catch (err) {
+        nameSelect.innerHTML = '<option value="" disabled selected>Failed to load members</option>';
+        showStatus("Error fetching team members: " + err.message, "error");
+      }
+    }
+
+    loadTeamMembers();
+    updateDayTags();
+    updatePreview();
+
+    document.getElementById('otForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      statusDiv.className = "status";
+
+      const name = nameSelect.value;
+      const startDate = startDateInput.value;
+      const endDate = endDateInput.value;
+      const isHoliday = isHolidayInput.checked;
+      const startTime = startTimeInput.value;
+      const endTime = endTimeInput.value;
+      const reason = document.getElementById('reason').value.trim();
+
+      if (!name) return showStatus("Please select a team member.", "error");
+      if (endDate < startDate) return showStatus("End Date cannot be earlier than Start Date.", "error");
+
+      const durationMins = toHktMinutes(endDate, endTime) - toHktMinutes(startDate, startTime);
+      if (durationMins <= 0) return showStatus("End Date & Time must be after Start Date & Time.", "error");
+      if (durationMins < 30) return showStatus("OT duration must be at least 30 minutes.", "error");
+
+      const [startH, startM] = startTime.split(':').map(Number);
+      const startClockMins = startH * 60 + startM;
+      const startIsWeekend = isWeekendHkt(startDate);
+      const startIsAllDayEligible = startIsWeekend || isHoliday;
+      const startedLateWeekday = !startIsWeekend && startClockMins >= 1320;
+
+      if (!startIsAllDayEligible && startClockMins < 1320) {
+        return showStatus(`${startDate} is a weekday. OT must start at or after 22:00 (10:00 PM) HKT, or check Public Holiday if applicable.`, "error");
+      }
+
+      const [sy, sm, sd] = startDate.split('-').map(Number);
+      const [ey, em, ed] = endDate.split('-').map(Number);
+      const cur = new Date(Date.UTC(sy, sm - 1, sd, 12, 0, 0));
+      const last = new Date(Date.UTC(ey, em - 1, ed, 12, 0, 0));
+
+      while (cur <= last) {
+        const yStr = cur.getUTCFullYear();
+        const mStr = String(cur.getUTCMonth() + 1).padStart(2, '0');
+        const dStr = String(cur.getUTCDate()).padStart(2, '0');
+        const dayStr = `${yStr}-${mStr}-${dStr}`;
+
+        if (dayStr !== startDate && !isWeekendHkt(dayStr) && !isHoliday) {
+          const isImmediateNextDay =
+            Math.round((cur.getTime() - Date.UTC(sy, sm - 1, sd, 12, 0, 0)) / 86400000) === 1;
+          const isEndDay = dayStr === endDate;
+
+          if (!(isImmediateNextDay && isEndDay && (startIsAllDayEligible || startedLateWeekday))) {
+            return showStatus(`${dayStr} is a weekday. Check Public Holiday if applicable or log weekday OT separately starting at or after 22:00 HKT.`, "error");
+          }
+        }
+        cur.setUTCDate(cur.getUTCDate() + 1);
+      }
+
+      const payload = {
+        name,
+        startDate,
+        endDate,
+        isHoliday,
+        startHKT: startTime,
+        endHKT: endTime,
+        minutes: durationMins,
+        reason
+      };
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Submitting...";
+
+      try {
+        const response = await fetch(GOOGLE_SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+        if (result.status === "success") {
+          showStatus(`Saved! Logged ${formatDuration(durationMins)} for ${name} to Google Sheet.`, "success");
+          document.getElementById('reason').value = "";
+        } else {
+          showStatus("Submission failed: " + (result.message || "Unknown error"), "error");
+        }
+      } catch (err) {
+        showStatus("Network error submitting to Google Sheet: " + err.message, "error");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Submit OT to Google Sheet";
+      }
+    });
+  </script>
+</body>
+</html>
