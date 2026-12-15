@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CheilPengtai HK eStore Team Overtime Tracking</title>
+  <title>eStore Team Overtime Recorder</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -95,7 +95,7 @@
     .success { color: #1565c0; font-size: 14px; margin-top: 12px; font-weight: 600; }
     .hint { font-size: 12px; color: #486581; margin-top: 4px; }
 
-    /* Material-style Calendar + Analog Clock Picker Modal */
+    /* Material-style Calendar + Dual-Ring Analog Clock Picker Modal */
     .dtp-backdrop {
       position: fixed;
       inset: 0;
@@ -109,17 +109,17 @@
     .dtp-backdrop.open { display: flex; }
     .dtp-modal {
       background: #fff;
-      border-radius: 6px;
+      border-radius: 8px;
       box-shadow: 0 12px 32px rgba(13, 38, 68, 0.24);
-      width: 560px;
+      width: 600px;
       max-width: 100%;
       overflow: hidden;
     }
     .dtp-body {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr 1.15fr;
     }
-    @media (max-width: 540px) {
+    @media (max-width: 580px) {
       .dtp-body { grid-template-columns: 1fr; }
     }
     .dtp-left {
@@ -130,7 +130,7 @@
       background: #1976d2;
       color: #fff;
       padding: 10px 14px;
-      border-radius: 4px;
+      border-radius: 6px;
       margin-bottom: 12px;
     }
     .dtp-banner-year { font-size: 12px; opacity: 0.85; }
@@ -193,70 +193,54 @@
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
+      gap: 6px;
     }
     .dtp-ampm-row {
       width: 100%;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 6px;
     }
     .dtp-ampm-btn {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
+      padding: 6px 14px;
+      border-radius: 18px;
       border: 1px solid #b6cde6;
       background: #fff;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       color: #0f2942;
-      box-shadow: 0 2px 6px rgba(25, 118, 210, 0.14);
+      box-shadow: 0 2px 6px rgba(25, 118, 210, 0.12);
     }
     .dtp-ampm-btn.active {
       background: #1976d2;
       color: #fff;
       border-color: #1976d2;
     }
-    .dtp-mode-switch {
-      display: flex;
-      gap: 6px;
-      font-size: 12px;
-    }
-    .dtp-mode-btn {
-      padding: 4px 8px;
-      border-radius: 4px;
-      border: 1px solid #b6cde6;
-      background: #eef5fc;
-      cursor: pointer;
+    .dtp-ring-legend {
+      font-size: 11px;
+      color: #486581;
       font-weight: 600;
-      color: #0f2942;
-    }
-    .dtp-mode-btn.active {
-      background: #1976d2;
-      color: #fff;
-      border-color: #1976d2;
     }
     .dtp-clock {
       position: relative;
-      width: 184px;
-      height: 184px;
+      width: 220px;
+      height: 220px;
       border-radius: 50%;
-      background: #dce9f7;
-      margin: 8px 0;
+      background: #eef5fc;
+      border: 1px solid #c5daf0;
+      margin: 4px 0;
       user-select: none;
-      touch-action: none;
     }
-    .dtp-clock-hand {
+    .dtp-inner-ring-bg {
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 2px;
-      height: 68px;
-      background: #1976d2;
-      transform-origin: 50% 100%;
-      margin-left: -1px;
-      margin-top: -68px;
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: #dce9f7;
+      transform: translate(-50%, -50%);
       pointer-events: none;
     }
     .dtp-clock-center {
@@ -269,28 +253,63 @@
       background: #1976d2;
       transform: translate(-50%, -50%);
       pointer-events: none;
+      z-index: 2;
     }
     .dtp-clock-num {
       position: absolute;
-      width: 28px;
-      height: 28px;
-      line-height: 28px;
+      width: 26px;
+      height: 26px;
+      line-height: 26px;
       text-align: center;
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 11px;
+      font-weight: 700;
       border-radius: 50%;
       transform: translate(-50%, -50%);
       cursor: pointer;
       color: #0f2942;
+      border: none;
+      background: transparent;
+      padding: 0;
+      z-index: 3;
+    }
+    .dtp-clock-num.min-num {
+      width: 22px;
+      height: 22px;
+      line-height: 22px;
+      font-size: 10px;
+      font-weight: 600;
+      color: #2c527a;
+    }
+    .dtp-clock-num:hover {
+      background: #bbdefb;
+      color: #0d47a1;
     }
     .dtp-clock-num.selected {
       background: #1976d2;
       color: #fff;
     }
+    .dtp-presets {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .dtp-preset-btn {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 12px;
+      border: 1px solid #b6cde6;
+      background: #f8fbff;
+      color: #1565c0;
+      cursor: pointer;
+    }
+    .dtp-preset-btn:hover {
+      background: #e3f2fd;
+    }
     .dtp-readout {
       font-size: 14px;
       font-weight: 700;
-      margin-top: 4px;
       color: #0f2942;
     }
     .dtp-footer {
@@ -322,7 +341,7 @@
         target="_blank"
         rel="noopener noreferrer"
         class="sheet-link"
-      >View Records &rarr;</a>
+      >View Record (read only) &rarr;</a>
     </div>
     <form id="otForm" novalidate>
       <div class="group">
@@ -377,7 +396,7 @@
     </form>
   </div>
 
-  <!-- Calendar + Analog Clock Picker Modal -->
+  <!-- Calendar + Dual-Ring Analog Clock Picker Modal -->
   <div id="dtpBackdrop" class="dtp-backdrop" role="dialog" aria-modal="true">
     <div class="dtp-modal" onclick="event.stopPropagation()">
       <div class="dtp-body">
@@ -400,16 +419,20 @@
         <div class="dtp-right">
           <div class="dtp-ampm-row">
             <button type="button" id="dtpAmBtn" class="dtp-ampm-btn">AM</button>
-            <div class="dtp-mode-switch">
-              <button type="button" id="dtpHourModeBtn" class="dtp-mode-btn active">Hour</button>
-              <button type="button" id="dtpMinModeBtn" class="dtp-mode-btn">Min</button>
-            </div>
+            <span class="dtp-ring-legend">Outer: Hour &bull; Inner: Min</span>
             <button type="button" id="dtpPmBtn" class="dtp-ampm-btn">PM</button>
           </div>
 
           <div id="dtpClock" class="dtp-clock">
-            <div id="dtpClockHand" class="dtp-clock-hand"></div>
+            <div class="dtp-inner-ring-bg"></div>
             <div class="dtp-clock-center"></div>
+          </div>
+
+          <div class="dtp-presets">
+            <button type="button" class="dtp-preset-btn" data-time="22:00">22:00</button>
+            <button type="button" class="dtp-preset-btn" data-time="22:30">22:30</button>
+            <button type="button" class="dtp-preset-btn" data-time="23:00">23:00</button>
+            <button type="button" class="dtp-preset-btn" data-time="23:30">23:30</button>
           </div>
 
           <div id="dtpReadout" class="dtp-readout">Dec 15, 2026 10:00 PM</div>
@@ -561,7 +584,7 @@
       durationPreview.className = "preview-value";
     }
 
-    /* Calendar + Analog Clock Picker Controller */
+    /* Calendar + Dual-Ring Analog Clock Picker Controller */
     const backdrop = document.getElementById('dtpBackdrop');
     const bannerYear = document.getElementById('dtpBannerYear');
     const bannerDate = document.getElementById('dtpBannerDate');
@@ -569,10 +592,7 @@
     const daysContainer = document.getElementById('dtpDays');
     const amBtn = document.getElementById('dtpAmBtn');
     const pmBtn = document.getElementById('dtpPmBtn');
-    const hourModeBtn = document.getElementById('dtpHourModeBtn');
-    const minModeBtn = document.getElementById('dtpMinModeBtn');
     const clockEl = document.getElementById('dtpClock');
-    const clockHand = document.getElementById('dtpClockHand');
     const readoutEl = document.getElementById('dtpReadout');
 
     const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -585,7 +605,6 @@
     let viewMonth = 11;
     let draftHour24 = 22;
     let draftMinute = 0;
-    let clockMode = 'hour';
 
     function clampDraftToAllowed() {
       const cur = getHktNowParts();
@@ -611,7 +630,6 @@
       const [hh, mm] = rawTime.split(':').map(Number);
       draftHour24 = Number.isFinite(hh) ? hh : 22;
       draftMinute = Number.isFinite(mm) ? mm : 0;
-      clockMode = 'hour';
       clampDraftToAllowed();
 
       const [y, m] = draftDate.split('-').map(Number);
@@ -669,102 +687,66 @@
       const isPm = draftHour24 >= 12;
       amBtn.classList.toggle('active', !isPm);
       pmBtn.classList.toggle('active', isPm);
-      hourModeBtn.classList.toggle('active', clockMode === 'hour');
-      minModeBtn.classList.toggle('active', clockMode === 'minute');
 
-      renderClockDial();
+      renderDualRingClock();
 
       const h12 = draftHour24 % 12 === 0 ? 12 : draftHour24 % 12;
       const ampmLabel = isPm ? 'PM' : 'AM';
       readoutEl.textContent = `${SHORT_MONTHS[dm - 1]} ${dd}, ${dy} ${h12}:${String(draftMinute).padStart(2, '0')} ${ampmLabel}`;
     }
 
-    function renderClockDial() {
+    function renderDualRingClock() {
       clockEl.querySelectorAll('.dtp-clock-num').forEach(n => n.remove());
-      const radius = 72;
-      const center = 92;
+      const center = 110;
+      const outerRadius = 92;
+      const innerRadius = 42;
 
-      if (clockMode === 'hour') {
-        const h12 = draftHour24 % 12 === 0 ? 12 : draftHour24 % 12;
-        for (let h = 1; h <= 12; h++) {
-          const angleDeg = h * 30;
-          const rad = (angleDeg - 90) * Math.PI / 180;
-          const x = center + radius * Math.cos(rad);
-          const y = center + radius * Math.sin(rad);
+      const isPm = draftHour24 >= 12;
+      const h12 = draftHour24 % 12 === 0 ? 12 : draftHour24 % 12;
 
-          const numEl = document.createElement('div');
-          numEl.className = 'dtp-clock-num';
-          if (h === h12) numEl.classList.add('selected');
-          numEl.style.left = `${x}px`;
-          numEl.style.top = `${y}px`;
-          numEl.textContent = h;
-          numEl.addEventListener('click', () => {
-            const isPm = draftHour24 >= 12;
-            draftHour24 = isPm ? (h % 12) + 12 : (h % 12);
-            clampDraftToAllowed();
-            clockMode = 'minute';
-            renderPicker();
-          });
-          clockEl.appendChild(numEl);
-        }
-        clockHand.style.transform = `rotate(${h12 * 30}deg)`;
-      } else {
-        for (let step = 0; step < 12; step++) {
-          const mVal = step * 5;
-          const angleDeg = mVal * 6;
-          const rad = (angleDeg - 90) * Math.PI / 180;
-          const x = center + radius * Math.cos(rad);
-          const y = center + radius * Math.sin(rad);
+      // Outer ring: Hours 1..12
+      for (let h = 1; h <= 12; h++) {
+        const rad = (h * 30 - 90) * Math.PI / 180;
+        const x = center + outerRadius * Math.cos(rad);
+        const y = center + outerRadius * Math.sin(rad);
 
-          const numEl = document.createElement('div');
-          numEl.className = 'dtp-clock-num';
-          if (Math.abs(draftMinute - mVal) < 3) numEl.classList.add('selected');
-          numEl.style.left = `${x}px`;
-          numEl.style.top = `${y}px`;
-          numEl.textContent = String(mVal).padStart(2, '0');
-          numEl.addEventListener('click', () => {
-            draftMinute = mVal;
-            clampDraftToAllowed();
-            renderPicker();
-          });
-          clockEl.appendChild(numEl);
-        }
-        clockHand.style.transform = `rotate(${draftMinute * 6}deg)`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'dtp-clock-num';
+        if (h === h12) btn.classList.add('selected');
+        btn.style.left = `${x}px`;
+        btn.style.top = `${y}px`;
+        btn.textContent = h;
+        btn.addEventListener('click', () => {
+          draftHour24 = isPm ? (h % 12) + 12 : (h % 12);
+          clampDraftToAllowed();
+          renderPicker();
+        });
+        clockEl.appendChild(btn);
+      }
+
+      // Inner ring: Minutes 00, 05, ..., 55
+      for (let step = 0; step < 12; step++) {
+        const mVal = step * 5;
+        const rad = (mVal * 6 - 90) * Math.PI / 180;
+        const x = center + innerRadius * Math.cos(rad);
+        const y = center + innerRadius * Math.sin(rad);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'dtp-clock-num min-num';
+        if (Math.abs(draftMinute - mVal) < 3) btn.classList.add('selected');
+        btn.style.left = `${x}px`;
+        btn.style.top = `${y}px`;
+        btn.textContent = String(mVal).padStart(2, '0');
+        btn.addEventListener('click', () => {
+          draftMinute = mVal;
+          clampDraftToAllowed();
+          renderPicker();
+        });
+        clockEl.appendChild(btn);
       }
     }
-
-    function updateClockFromPointer(clientX, clientY) {
-      const rect = clockEl.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const dx = clientX - cx;
-      const dy = clientY - cy;
-      let deg = Math.atan2(dy, dx) * 180 / Math.PI + 90;
-      if (deg < 0) deg += 360;
-
-      if (clockMode === 'hour') {
-        let h12 = Math.round(deg / 30) % 12;
-        if (h12 === 0) h12 = 12;
-        const isPm = draftHour24 >= 12;
-        draftHour24 = isPm ? (h12 % 12) + 12 : (h12 % 12);
-      } else {
-        draftMinute = Math.round(deg / 6) % 60;
-      }
-      clampDraftToAllowed();
-      renderPicker();
-    }
-
-    let draggingClock = false;
-    clockEl.addEventListener('pointerdown', (e) => {
-      draggingClock = true;
-      updateClockFromPointer(e.clientX, e.clientY);
-    });
-    window.addEventListener('pointermove', (e) => {
-      if (draggingClock) updateClockFromPointer(e.clientX, e.clientY);
-    });
-    window.addEventListener('pointerup', () => {
-      draggingClock = false;
-    });
 
     amBtn.addEventListener('click', () => {
       if (draftHour24 >= 12) draftHour24 -= 12;
@@ -776,13 +758,15 @@
       clampDraftToAllowed();
       renderPicker();
     });
-    hourModeBtn.addEventListener('click', () => {
-      clockMode = 'hour';
-      renderPicker();
-    });
-    minModeBtn.addEventListener('click', () => {
-      clockMode = 'minute';
-      renderPicker();
+
+    document.querySelectorAll('.dtp-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [ph, pm] = btn.dataset.time.split(':').map(Number);
+        draftHour24 = ph;
+        draftMinute = pm;
+        clampDraftToAllowed();
+        renderPicker();
+      });
     });
 
     document.getElementById('dtpPrevMonth').addEventListener('click', () => {
