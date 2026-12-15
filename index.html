@@ -14,7 +14,7 @@
       background: #f8fbff;
     }
     .container {
-      max-width: 560px;
+      max-width: 580px;
       margin: 0 auto;
     }
     .top-bar {
@@ -118,7 +118,7 @@
     .success { color: #1565c0; font-size: 14px; margin-top: 12px; font-weight: 600; }
     .hint { font-size: 12px; color: #486581; margin-top: 4px; }
 
-    /* Pool Box & Early Leave Deduction */
+    /* Pool Box & Period Cards */
     .records-toolbar {
       display: flex;
       justify-content: space-between;
@@ -148,7 +148,6 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
-      margin-bottom: 10px;
     }
     .pool-stat {
       background: #fff;
@@ -167,25 +166,101 @@
       font-weight: 700;
       margin-top: 2px;
     }
+
+    .period-card {
+      background: #fff;
+      border: 1px solid #cfe0f2;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .period-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .period-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0b4f9c;
+    }
+    .period-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+    }
+    .badge-active {
+      background: #e3f2fd;
+      color: #1565c0;
+      border-color: #90caf9;
+    }
+    .badge-post {
+      background: #e8f5e9;
+      color: #1b5e20;
+      border-color: #a5d6a7;
+    }
+    .badge-expired {
+      background: #fdecea;
+      color: #b71c1c;
+      border-color: #f5c6cb;
+    }
+    .badge-upcoming {
+      background: #f1f5f9;
+      color: #334155;
+      border-color: #cbd5e1;
+    }
+    .period-meta {
+      font-size: 12px;
+      color: #486581;
+      margin-bottom: 10px;
+    }
+    .period-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .period-metric {
+      background: #f8fbff;
+      border: 1px solid #e1ecf7;
+      border-radius: 6px;
+      padding: 6px 8px;
+    }
+    .period-metric-lbl {
+      font-size: 11px;
+      color: #486581;
+      font-weight: 600;
+    }
+    .period-metric-val {
+      font-size: 13px;
+      color: #0f2942;
+      font-weight: 700;
+    }
     .pool-use-row {
       display: flex;
       gap: 8px;
       align-items: center;
       flex-wrap: wrap;
+      margin-top: 8px;
     }
     .pool-mins-input {
-      width: 110px !important;
+      width: 115px !important;
       padding: 7px 9px !important;
       font-size: 13px !important;
     }
     .pool-note-input {
       flex: 1;
-      min-width: 140px;
+      min-width: 130px;
       padding: 7px 9px !important;
       font-size: 13px !important;
     }
     .use-btn {
-      padding: 8px 14px;
+      padding: 8px 12px;
       border-radius: 6px;
       border: none;
       background: #1976d2;
@@ -198,6 +273,31 @@
     .use-btn:hover:not(:disabled) { background: #1565c0; }
     .use-btn:disabled { background: #90caf9; cursor: not-allowed; }
 
+    .cl-btn {
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #1565c0;
+      background: #e3f2fd;
+      color: #0d47a1;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .cl-btn:hover:not(:disabled) { background: #bbdefb; }
+    .cl-btn:disabled {
+      background: #f1f5f9;
+      color: #94a3b8;
+      border-color: #cbd5e1;
+      cursor: not-allowed;
+    }
+
+    .section-heading {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f2942;
+      margin: 16px 0 8px;
+    }
     .record-card {
       background: #fff;
       border: 1px solid #cfe0f2;
@@ -590,7 +690,7 @@
       </form>
     </div>
 
-    <!-- View 2: Member Records & Pooled Early Leave Minutes -->
+    <!-- View 2: Member Records, Period Pools & CL Conversion -->
     <div id="panelMyRecords" class="view-panel">
       <div class="group">
         <label for="recordMemberSelect">Select Team Member</label>
@@ -605,26 +705,24 @@
       <div id="poolCard" class="pool-card" style="display: none;">
         <div class="pool-stats">
           <div class="pool-stat">
-            <div class="pool-stat-label">Total OT</div>
+            <div class="pool-stat-label">Total Earned OT</div>
             <div id="poolTotalMins" class="pool-stat-val">0m</div>
           </div>
           <div class="pool-stat">
-            <div class="pool-stat-label">Used Early Leave</div>
+            <div class="pool-stat-label">Used (Early Leave + CL)</div>
             <div id="poolUsedMins" class="pool-stat-val">0m</div>
           </div>
           <div class="pool-stat">
-            <div class="pool-stat-label">Available for CL</div>
+            <div class="pool-stat-label">Usable Now</div>
             <div id="poolAvailMins" class="pool-stat-val">0m</div>
           </div>
         </div>
-        <div class="pool-use-row">
-          <input type="number" id="poolUseMinsInput" class="pool-mins-input" min="1" step="1" placeholder="Mins to use">
-          <input type="text" id="poolUseNoteInput" class="pool-note-input" placeholder="Note (optional, e.g., Early leave)">
-          <button type="button" id="poolUseBtn" class="use-btn">Use Minutes</button>
-        </div>
+        <div id="poolExpiredHint" class="hint" style="display: none;"></div>
       </div>
 
       <div id="recordsStatus"></div>
+      <div id="periodsList"></div>
+      <div id="recordsHeading" class="section-heading" style="display: none;">Overtime Entries</div>
       <div id="recordsList"></div>
     </div>
   </div>
@@ -724,9 +822,9 @@
     const poolTotalMins = document.getElementById('poolTotalMins');
     const poolUsedMins = document.getElementById('poolUsedMins');
     const poolAvailMins = document.getElementById('poolAvailMins');
-    const poolUseMinsInput = document.getElementById('poolUseMinsInput');
-    const poolUseNoteInput = document.getElementById('poolUseNoteInput');
-    const poolUseBtn = document.getElementById('poolUseBtn');
+    const poolExpiredHint = document.getElementById('poolExpiredHint');
+    const periodsList = document.getElementById('periodsList');
+    const recordsHeading = document.getElementById('recordsHeading');
     const recordsList = document.getElementById('recordsList');
     const recordsStatus = document.getElementById('recordsStatus');
 
@@ -749,7 +847,6 @@
 
     let pendingPayload = null;
     let pendingDurationMins = 0;
-    let currentAvailableMins = 0;
 
     function switchTab(targetTab) {
       const isLog = targetTab === 'log';
@@ -960,15 +1057,202 @@
       parent.appendChild(row);
     }
 
-    /* Member Records & Pooled Minutes */
+    function getStageBadgeInfo(stage) {
+      if (stage === "active_period") {
+        return { text: "Earning Period (Early Leave Open)", cls: "badge-active" };
+      }
+      if (stage === "post_window") {
+        return { text: "1-Mo Settlement (CL + Early Leave)", cls: "badge-post" };
+      }
+      if (stage === "expired") {
+        return { text: "Window Closed / Expired", cls: "badge-expired" };
+      }
+      return { text: "Upcoming", cls: "badge-upcoming" };
+    }
+
+    function renderPeriods(memberName, periods) {
+      periodsList.innerHTML = "";
+      if (!Array.isArray(periods) || periods.length === 0) return;
+
+      periods.slice().reverse().forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'period-card';
+
+        const badgeInfo = getStageBadgeInfo(p.stage);
+        const header = document.createElement('div');
+        header.className = 'period-header';
+
+        const title = document.createElement('span');
+        title.className = 'period-title';
+        title.textContent = `Period ${p.period}`;
+
+        const badge = document.createElement('span');
+        badge.className = `period-badge ${badgeInfo.cls}`;
+        badge.textContent = badgeInfo.text;
+
+        header.appendChild(title);
+        header.appendChild(badge);
+        card.appendChild(header);
+
+        const meta = document.createElement('div');
+        meta.className = 'period-meta';
+        meta.textContent = `Earned: ${p.periodStart} to ${p.periodEnd} • CL & Early Leave Window ends: ${p.postWindowEnd}`;
+        card.appendChild(meta);
+
+        const metrics = document.createElement('div');
+        metrics.className = 'period-metrics';
+        metrics.innerHTML = `
+          <div class="period-metric">
+            <div class="period-metric-lbl">Earned OT</div>
+            <div class="period-metric-val">${p.earnedMinutes}m (${(p.earnedMinutes / 60).toFixed(2)}h)</div>
+          </div>
+          <div class="period-metric">
+            <div class="period-metric-lbl">Used</div>
+            <div class="period-metric-val">${p.usedMinutes}m (${(p.usedMinutes / 60).toFixed(2)}h)</div>
+          </div>
+          <div class="period-metric">
+            <div class="period-metric-lbl">${p.stage === "expired" ? "Expired" : "Usable Balance"}</div>
+            <div class="period-metric-val">${p.stage === "expired" ? `${p.expiredMinutes}m` : `${p.availableMinutes}m (${(p.availableMinutes / 60).toFixed(2)}h)`}</div>
+          </div>
+        `;
+        card.appendChild(metrics);
+
+        const actionRow = document.createElement('div');
+        actionRow.className = 'pool-use-row';
+
+        const minsInput = document.createElement('input');
+        minsInput.type = 'number';
+        minsInput.className = 'pool-mins-input';
+        minsInput.min = '1';
+        minsInput.max = String(Math.max(0, p.availableMinutes));
+        minsInput.step = '1';
+        minsInput.placeholder = 'Early leave m';
+        minsInput.disabled = !p.canUseEarlyLeave;
+
+        const noteInput = document.createElement('input');
+        noteInput.type = 'text';
+        noteInput.className = 'pool-note-input';
+        noteInput.placeholder = 'Early leave note (optional)';
+        noteInput.disabled = !p.canUseEarlyLeave;
+
+        const useBtn = document.createElement('button');
+        useBtn.type = 'button';
+        useBtn.className = 'use-btn';
+        useBtn.textContent = 'Use Early Leave';
+        useBtn.disabled = !p.canUseEarlyLeave;
+
+        useBtn.addEventListener('click', async () => {
+          const minsToUse = Number(minsInput.value);
+          const note = noteInput.value.trim();
+
+          if (!Number.isInteger(minsToUse) || minsToUse < 1 || minsToUse > p.availableMinutes) {
+            recordsStatus.textContent = `Enter a whole number between 1 and ${p.availableMinutes} available minutes for ${p.period}.`;
+            recordsStatus.className = "error";
+            return;
+          }
+
+          useBtn.disabled = true;
+          useBtn.textContent = "Saving...";
+          recordsStatus.textContent = "";
+
+          try {
+            const res = await fetch(GOOGLE_SCRIPT_URL, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify({
+                action: "useEarlyLeavePool",
+                name: memberName,
+                period: p.period,
+                minutes: minsToUse,
+                note
+              })
+            });
+            const result = await res.json();
+            if (result.status === "success") {
+              recordsStatus.textContent = `Deducted ${minsToUse}m for early leave in ${p.period}.`;
+              recordsStatus.className = "success";
+              await loadMemberRecords(memberName);
+            } else {
+              recordsStatus.textContent = "Update failed: " + (result.message || "Unknown error");
+              recordsStatus.className = "error";
+              useBtn.disabled = false;
+              useBtn.textContent = "Use Early Leave";
+            }
+          } catch (err) {
+            recordsStatus.textContent = "Network error: " + err.message;
+            recordsStatus.className = "error";
+            useBtn.disabled = false;
+            useBtn.textContent = "Use Early Leave";
+          }
+        });
+
+        actionRow.appendChild(minsInput);
+        actionRow.appendChild(noteInput);
+        actionRow.appendChild(useBtn);
+
+        if (p.stage === "post_window" || p.maxClUnits > 0) {
+          const clBtn = document.createElement('button');
+          clBtn.type = 'button';
+          clBtn.className = 'cl-btn';
+          clBtn.textContent = p.maxClUnits > 0 ? `Convert 1 CL (8h / 480m)` : `Convert CL (Need 480m)`;
+          clBtn.disabled = !p.canConvertCl;
+
+          clBtn.addEventListener('click', async () => {
+            clBtn.disabled = true;
+            clBtn.textContent = "Converting...";
+            recordsStatus.textContent = "";
+
+            try {
+              const res = await fetch(GOOGLE_SCRIPT_URL, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify({
+                  action: "convertToCl",
+                  name: memberName,
+                  period: p.period,
+                  clUnits: 1
+                })
+              });
+              const result = await res.json();
+              if (result.status === "success") {
+                recordsStatus.textContent = `Converted 1 CL (480m / 8h) for ${p.period}. Remaining minutes in ${p.period} stay available for early leave until ${p.postWindowEnd}.`;
+                recordsStatus.className = "success";
+                await loadMemberRecords(memberName);
+              } else {
+                recordsStatus.textContent = "CL conversion failed: " + (result.message || "Unknown error");
+                recordsStatus.className = "error";
+                clBtn.disabled = !p.canConvertCl;
+                clBtn.textContent = `Convert 1 CL (8h / 480m)`;
+              }
+            } catch (err) {
+              recordsStatus.textContent = "Network error: " + err.message;
+              recordsStatus.className = "error";
+              clBtn.disabled = !p.canConvertCl;
+              clBtn.textContent = `Convert 1 CL (8h / 480m)`;
+            }
+          });
+
+          actionRow.appendChild(clBtn);
+        }
+
+        card.appendChild(actionRow);
+        periodsList.appendChild(card);
+      });
+    }
+
+    /* Member Records & Period Pools */
     async function loadMemberRecords(memberName) {
       if (!memberName) {
         poolCard.style.display = "none";
+        periodsList.innerHTML = "";
+        recordsHeading.style.display = "none";
         recordsList.innerHTML = "";
         return;
       }
       recordsStatus.textContent = "Loading records...";
       recordsStatus.className = "hint";
+      periodsList.innerHTML = "";
+      recordsHeading.style.display = "none";
       recordsList.innerHTML = "";
 
       try {
@@ -986,21 +1270,30 @@
         const totalMins = Number(data.totalOtMinutes || 0);
         const usedMins = Number(data.usedEarlyLeaveMinutes || 0);
         const availMins = Number(data.availableMinutes || 0);
-        currentAvailableMins = availMins;
+        const expiredMins = Number(data.expiredUnspentMinutes || 0);
 
-        poolTotalMins.textContent = `${totalMins}m`;
-        poolUsedMins.textContent = `${usedMins}m`;
-        poolAvailMins.textContent = `${availMins}m`;
-        poolUseMinsInput.max = String(Math.max(0, availMins));
-        poolUseBtn.disabled = availMins <= 0;
+        poolTotalMins.textContent = `${totalMins}m (${(totalMins / 60).toFixed(2)}h)`;
+        poolUsedMins.textContent = `${usedMins}m (${(usedMins / 60).toFixed(2)}h)`;
+        poolAvailMins.textContent = `${availMins}m (${(availMins / 60).toFixed(2)}h)`;
+
+        if (expiredMins > 0) {
+          poolExpiredHint.textContent = `${expiredMins}m from past windows expired after their 1-month usage window.`;
+          poolExpiredHint.style.display = "block";
+        } else {
+          poolExpiredHint.style.display = "none";
+        }
         poolCard.style.display = "block";
+
+        renderPeriods(memberName, data.periods || []);
 
         recordsStatus.textContent = "";
         if (data.records.length === 0) {
+          recordsHeading.style.display = "block";
           recordsList.innerHTML = `<div class="hint">No OT records found for ${memberName}.</div>`;
           return;
         }
 
+        recordsHeading.style.display = "block";
         data.records.slice().reverse().forEach(rec => {
           const card = document.createElement('div');
           card.className = 'record-card';
@@ -1008,6 +1301,7 @@
           const startFormatted = `${cleanDisplayDate(rec.startDate)} ${cleanDisplayTime(rec.startHKT)}`;
           const endFormatted = `${cleanDisplayDate(rec.endDate)} ${cleanDisplayTime(rec.endHKT)}`;
 
+          addRecordRow(card, "Period", rec.period || "--");
           addRecordRow(card, "Start Date & Time", startFormatted);
           addRecordRow(card, "End Date & Time", endFormatted);
           addRecordRow(card, "Total Hours", formatTotalHours(Number(rec.minutes || 0)));
@@ -1020,57 +1314,6 @@
         recordsStatus.className = "error";
       }
     }
-
-    poolUseBtn.addEventListener('click', async () => {
-      const memberName = recordMemberSelect.value;
-      const minsToUse = Number(poolUseMinsInput.value);
-      const note = poolUseNoteInput.value.trim();
-
-      if (!memberName) return;
-      if (!Number.isInteger(minsToUse) || minsToUse < 1 || minsToUse > currentAvailableMins) {
-        recordsStatus.textContent = `Enter a whole number between 1 and ${currentAvailableMins} available minutes.`;
-        recordsStatus.className = "error";
-        return;
-      }
-
-      poolUseBtn.disabled = true;
-      poolUseBtn.textContent = "Saving...";
-      recordsStatus.textContent = "";
-
-      try {
-        const res = await fetch(GOOGLE_SCRIPT_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            action: "useEarlyLeavePool",
-            name: memberName,
-            minutes: minsToUse,
-            note
-          })
-        });
-        const result = await res.json();
-        if (result.status === "success") {
-          recordsStatus.textContent = `Used ${minsToUse} mins for early leave (${result.availableMinutes} mins remaining for CL).`;
-          recordsStatus.className = "success";
-          poolUseMinsInput.value = "";
-          poolUseNoteInput.value = "";
-          await loadMemberRecords(memberName);
-        } else {
-          recordsStatus.textContent = "Update failed: " + (result.message || "Unknown error");
-          recordsStatus.className = "error";
-          poolUseBtn.disabled = false;
-          poolUseBtn.textContent = "Use Minutes";
-        }
-      } catch (err) {
-        recordsStatus.textContent = "Network error: " + err.message;
-        recordsStatus.className = "error";
-        poolUseBtn.disabled = false;
-        poolUseBtn.textContent = "Use Minutes";
-      } finally {
-        poolUseBtn.textContent = "Use Minutes";
-        poolUseBtn.disabled = currentAvailableMins <= 0;
-      }
-    });
 
     recordMemberSelect.addEventListener('change', () => {
       loadMemberRecords(recordMemberSelect.value);
