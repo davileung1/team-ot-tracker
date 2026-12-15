@@ -292,6 +292,63 @@
       cursor: not-allowed;
     }
 
+    /* Collapsible Past Record Group */
+    .past-group-card {
+      background: #f4f8fc;
+      border: 1px solid #cfe0f2;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    .past-group-toggle {
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      color: #0f2942;
+    }
+    .past-group-toggle:hover {
+      background: #e9f2fb;
+    }
+    .past-group-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .past-group-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0b4f9c;
+    }
+    .past-group-summary {
+      font-size: 12px;
+      font-weight: 600;
+      color: #486581;
+    }
+    .past-group-chevron {
+      font-size: 12px;
+      font-weight: 700;
+      color: #1565c0;
+      transition: transform 0.15s ease;
+    }
+    .past-group-card.open .past-group-chevron {
+      transform: rotate(90deg);
+    }
+    .past-group-body {
+      display: none;
+      padding: 0 12px 12px;
+    }
+    .past-group-card.open .past-group-body {
+      display: block;
+    }
+
     .section-heading {
       font-size: 14px;
       font-weight: 700;
@@ -734,6 +791,7 @@
 
       <div id="recordsStatus"></div>
       <div id="periodsList"></div>
+      <div id="pastPeriodsList"></div>
       <div id="recordsHeading" class="section-heading" style="display: none;">Logged Overtime</div>
       <div id="recordsList"></div>
     </div>
@@ -836,6 +894,7 @@
     const poolAvailMins = document.getElementById('poolAvailMins');
     const poolExpiredHint = document.getElementById('poolExpiredHint');
     const periodsList = document.getElementById('periodsList');
+    const pastPeriodsList = document.getElementById('pastPeriodsList');
     const recordsHeading = document.getElementById('recordsHeading');
     const recordsList = document.getElementById('recordsList');
     const recordsStatus = document.getElementById('recordsStatus');
@@ -1096,102 +1155,146 @@
       return { text: "Upcoming", cls: "badge-upcoming" };
     }
 
-    function renderPeriods(memberName, periods) {
-      periodsList.innerHTML = "";
-      if (!Array.isArray(periods) || periods.length === 0) return;
+    function buildPeriodCard(memberName, p) {
+      const card = document.createElement('div');
+      card.className = 'period-card';
 
-      periods.slice().reverse().forEach(p => {
-        const card = document.createElement('div');
-        card.className = 'period-card';
+      const periodText = formatPeriodLabel(p.period);
+      const badgeInfo = getStageBadgeInfo(p.stage);
+      const header = document.createElement('div');
+      header.className = 'period-header';
 
-        const periodText = formatPeriodLabel(p.period);
-        const badgeInfo = getStageBadgeInfo(p.stage);
-        const header = document.createElement('div');
-        header.className = 'period-header';
+      const title = document.createElement('span');
+      title.className = 'period-title';
+      title.textContent = periodText;
 
-        const title = document.createElement('span');
-        title.className = 'period-title';
-        title.textContent = periodText;
+      const badge = document.createElement('span');
+      badge.className = `period-badge ${badgeInfo.cls}`;
+      badge.textContent = badgeInfo.text;
 
-        const badge = document.createElement('span');
-        badge.className = `period-badge ${badgeInfo.cls}`;
-        badge.textContent = badgeInfo.text;
+      header.appendChild(title);
+      header.appendChild(badge);
+      card.appendChild(header);
 
-        header.appendChild(title);
-        header.appendChild(badge);
-        card.appendChild(header);
+      const meta = document.createElement('div');
+      meta.className = 'period-meta';
+      meta.textContent = `Earned ${p.periodStart} to ${p.periodEnd} • Use by ${p.postWindowEnd}`;
+      card.appendChild(meta);
 
-        const meta = document.createElement('div');
-        meta.className = 'period-meta';
-        meta.textContent = `Earned ${p.periodStart} to ${p.periodEnd} • Use by ${p.postWindowEnd}`;
-        card.appendChild(meta);
+      const metrics = document.createElement('div');
+      metrics.className = 'period-metrics';
+      metrics.innerHTML = `
+        <div class="period-metric">
+          <div class="period-metric-lbl">Earned Overtime</div>
+          <div class="period-metric-val">${p.earnedMinutes}m (${(p.earnedMinutes / 60).toFixed(2)}h)</div>
+        </div>
+        <div class="period-metric">
+          <div class="period-metric-lbl">Used</div>
+          <div class="period-metric-val">${p.usedMinutes}m (${(p.usedMinutes / 60).toFixed(2)}h)</div>
+        </div>
+        <div class="period-metric">
+          <div class="period-metric-lbl">${p.stage === "expired" ? "Expired" : "Available"}</div>
+          <div class="period-metric-val">${p.stage === "expired" ? `${p.expiredMinutes}m` : `${p.availableMinutes}m (${(p.availableMinutes / 60).toFixed(2)}h)`}</div>
+        </div>
+      `;
+      card.appendChild(metrics);
 
-        const metrics = document.createElement('div');
-        metrics.className = 'period-metrics';
-        metrics.innerHTML = `
-          <div class="period-metric">
-            <div class="period-metric-lbl">Earned Overtime</div>
-            <div class="period-metric-val">${p.earnedMinutes}m (${(p.earnedMinutes / 60).toFixed(2)}h)</div>
-          </div>
-          <div class="period-metric">
-            <div class="period-metric-lbl">Used</div>
-            <div class="period-metric-val">${p.usedMinutes}m (${(p.usedMinutes / 60).toFixed(2)}h)</div>
-          </div>
-          <div class="period-metric">
-            <div class="period-metric-lbl">${p.stage === "expired" ? "Expired" : "Available"}</div>
-            <div class="period-metric-val">${p.stage === "expired" ? `${p.expiredMinutes}m` : `${p.availableMinutes}m (${(p.availableMinutes / 60).toFixed(2)}h)`}</div>
-          </div>
-        `;
-        card.appendChild(metrics);
+      const actionRow = document.createElement('div');
+      actionRow.className = 'pool-use-row';
 
-        const actionRow = document.createElement('div');
-        actionRow.className = 'pool-use-row';
+      const minsInput = document.createElement('input');
+      minsInput.type = 'number';
+      minsInput.className = 'pool-mins-input';
+      minsInput.min = '1';
+      minsInput.max = String(Math.max(0, p.availableMinutes));
+      minsInput.step = '1';
+      minsInput.placeholder = 'Early leave (mins)';
+      minsInput.disabled = !p.canUseEarlyLeave;
 
-        const minsInput = document.createElement('input');
-        minsInput.type = 'number';
-        minsInput.className = 'pool-mins-input';
-        minsInput.min = '1';
-        minsInput.max = String(Math.max(0, p.availableMinutes));
-        minsInput.step = '1';
-        minsInput.placeholder = 'Early leave (mins)';
-        minsInput.disabled = !p.canUseEarlyLeave;
+      const dateInput = document.createElement('input');
+      dateInput.type = 'text';
+      dateInput.className = 'pool-date-input picker-trigger';
+      dateInput.readOnly = true;
+      dateInput.placeholder = 'Early leave date';
+      dateInput.value = p.canUseEarlyLeave ? getHktNowParts().date : "";
+      dateInput.disabled = !p.canUseEarlyLeave;
+      dateInput.addEventListener('click', () => {
+        if (!dateInput.disabled) {
+          openEarlyLeaveDatePicker(dateInput, p.periodStart, p.postWindowEnd);
+        }
+      });
 
-        const dateInput = document.createElement('input');
-        dateInput.type = 'text';
-        dateInput.className = 'pool-date-input picker-trigger';
-        dateInput.readOnly = true;
-        dateInput.placeholder = 'Early leave date';
-        dateInput.value = p.canUseEarlyLeave ? getHktNowParts().date : "";
-        dateInput.disabled = !p.canUseEarlyLeave;
-        dateInput.addEventListener('click', () => {
-          if (!dateInput.disabled) {
-            openEarlyLeaveDatePicker(dateInput, p.periodStart, p.postWindowEnd);
-          }
-        });
+      const useBtn = document.createElement('button');
+      useBtn.type = 'button';
+      useBtn.className = 'use-btn';
+      useBtn.textContent = 'Use Early Leave';
+      useBtn.disabled = !p.canUseEarlyLeave;
 
-        const useBtn = document.createElement('button');
-        useBtn.type = 'button';
-        useBtn.className = 'use-btn';
-        useBtn.textContent = 'Use Early Leave';
-        useBtn.disabled = !p.canUseEarlyLeave;
+      useBtn.addEventListener('click', async () => {
+        const minsToUse = Number(minsInput.value);
+        const earlyLeaveDate = dateInput.value.trim();
 
-        useBtn.addEventListener('click', async () => {
-          const minsToUse = Number(minsInput.value);
-          const earlyLeaveDate = dateInput.value.trim();
+        if (!Number.isInteger(minsToUse) || minsToUse < 1 || minsToUse > p.availableMinutes) {
+          recordsStatus.textContent = `Enter a whole number between 1 and ${p.availableMinutes} available minutes for ${periodText}.`;
+          recordsStatus.className = "error";
+          return;
+        }
+        if (!earlyLeaveDate) {
+          recordsStatus.textContent = `Select an early leave date for ${periodText}.`;
+          recordsStatus.className = "error";
+          return;
+        }
 
-          if (!Number.isInteger(minsToUse) || minsToUse < 1 || minsToUse > p.availableMinutes) {
-            recordsStatus.textContent = `Enter a whole number between 1 and ${p.availableMinutes} available minutes for ${periodText}.`;
+        useBtn.disabled = true;
+        useBtn.textContent = "Saving...";
+        recordsStatus.textContent = "";
+
+        try {
+          const res = await fetch(GOOGLE_SCRIPT_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "useEarlyLeavePool",
+              name: memberName,
+              period: p.period,
+              minutes: minsToUse,
+              earlyLeaveDate,
+              note: `Early Leave Date: ${earlyLeaveDate}`
+            })
+          });
+          const result = await res.json();
+          if (result.status === "success") {
+            recordsStatus.textContent = `Logged ${minsToUse}m early leave on ${earlyLeaveDate} for ${periodText}.`;
+            recordsStatus.className = "success";
+            await loadMemberRecords(memberName);
+          } else {
+            recordsStatus.textContent = "Could not save early leave: " + (result.message || "Unknown error");
             recordsStatus.className = "error";
-            return;
+            useBtn.disabled = false;
+            useBtn.textContent = "Use Early Leave";
           }
-          if (!earlyLeaveDate) {
-            recordsStatus.textContent = `Select an early leave date for ${periodText}.`;
-            recordsStatus.className = "error";
-            return;
-          }
+        } catch (err) {
+          recordsStatus.textContent = "Network error while saving early leave: " + err.message;
+          recordsStatus.className = "error";
+          useBtn.disabled = false;
+          useBtn.textContent = "Use Early Leave";
+        }
+      });
 
-          useBtn.disabled = true;
-          useBtn.textContent = "Saving...";
+      actionRow.appendChild(minsInput);
+      actionRow.appendChild(dateInput);
+      actionRow.appendChild(useBtn);
+
+      if (p.stage === "post_window" || p.maxClUnits > 0) {
+        const clBtn = document.createElement('button');
+        clBtn.type = 'button';
+        clBtn.className = 'cl-btn';
+        clBtn.textContent = p.maxClUnits > 0 ? "Convert 1 CL (8h)" : "Convert CL (8h needed)";
+        clBtn.disabled = !p.canConvertCl;
+
+        clBtn.addEventListener('click', async () => {
+          clBtn.disabled = true;
+          clBtn.textContent = "Converting...";
           recordsStatus.textContent = "";
 
           try {
@@ -1199,85 +1302,100 @@
               method: "POST",
               headers: { "Content-Type": "text/plain;charset=utf-8" },
               body: JSON.stringify({
-                action: "useEarlyLeavePool",
+                action: "convertToCl",
                 name: memberName,
                 period: p.period,
-                minutes: minsToUse,
-                earlyLeaveDate,
-                note: `Early Leave Date: ${earlyLeaveDate}`
+                clUnits: 1
               })
             });
             const result = await res.json();
             if (result.status === "success") {
-              recordsStatus.textContent = `Logged ${minsToUse}m early leave on ${earlyLeaveDate} for ${periodText}.`;
+              recordsStatus.textContent = `Converted 1 CL (8h) for ${periodText}. Remaining minutes can still be used for early leave through ${p.postWindowEnd}.`;
               recordsStatus.className = "success";
               await loadMemberRecords(memberName);
             } else {
-              recordsStatus.textContent = "Could not save early leave: " + (result.message || "Unknown error");
-              recordsStatus.className = "error";
-              useBtn.disabled = false;
-              useBtn.textContent = "Use Early Leave";
-            }
-          } catch (err) {
-            recordsStatus.textContent = "Network error while saving early leave: " + err.message;
-            recordsStatus.className = "error";
-            useBtn.disabled = false;
-            useBtn.textContent = "Use Early Leave";
-          }
-        });
-
-        actionRow.appendChild(minsInput);
-        actionRow.appendChild(dateInput);
-        actionRow.appendChild(useBtn);
-
-        if (p.stage === "post_window" || p.maxClUnits > 0) {
-          const clBtn = document.createElement('button');
-          clBtn.type = 'button';
-          clBtn.className = 'cl-btn';
-          clBtn.textContent = p.maxClUnits > 0 ? "Convert 1 CL (8h)" : "Convert CL (8h needed)";
-          clBtn.disabled = !p.canConvertCl;
-
-          clBtn.addEventListener('click', async () => {
-            clBtn.disabled = true;
-            clBtn.textContent = "Converting...";
-            recordsStatus.textContent = "";
-
-            try {
-              const res = await fetch(GOOGLE_SCRIPT_URL, {
-                method: "POST",
-                headers: { "Content-Type": "text/plain;charset=utf-8" },
-                body: JSON.stringify({
-                  action: "convertToCl",
-                  name: memberName,
-                  period: p.period,
-                  clUnits: 1
-                })
-              });
-              const result = await res.json();
-              if (result.status === "success") {
-                recordsStatus.textContent = `Converted 1 CL (8h) for ${periodText}. Remaining minutes can still be used for early leave through ${p.postWindowEnd}.`;
-                recordsStatus.className = "success";
-                await loadMemberRecords(memberName);
-              } else {
-                recordsStatus.textContent = "Could not convert to CL: " + (result.message || "Unknown error");
-                recordsStatus.className = "error";
-                clBtn.disabled = !p.canConvertCl;
-                clBtn.textContent = "Convert 1 CL (8h)";
-              }
-            } catch (err) {
-              recordsStatus.textContent = "Network error while converting to CL: " + err.message;
+              recordsStatus.textContent = "Could not convert to CL: " + (result.message || "Unknown error");
               recordsStatus.className = "error";
               clBtn.disabled = !p.canConvertCl;
               clBtn.textContent = "Convert 1 CL (8h)";
             }
-          });
+          } catch (err) {
+            recordsStatus.textContent = "Network error while converting to CL: " + err.message;
+            recordsStatus.className = "error";
+            clBtn.disabled = !p.canConvertCl;
+            clBtn.textContent = "Convert 1 CL (8h)";
+          }
+        });
 
-          actionRow.appendChild(clBtn);
-        }
+        actionRow.appendChild(clBtn);
+      }
 
-        card.appendChild(actionRow);
-        periodsList.appendChild(card);
+      card.appendChild(actionRow);
+      return card;
+    }
+
+    function renderPeriods(memberName, periods) {
+      periodsList.innerHTML = "";
+      pastPeriodsList.innerHTML = "";
+      if (!Array.isArray(periods) || periods.length === 0) return;
+
+      const reversed = periods.slice().reverse();
+      const activeOrCurrentPeriods = reversed.filter(p => p.stage !== "expired");
+      const expiredPeriods = reversed.filter(p => p.stage === "expired");
+
+      activeOrCurrentPeriods.forEach(p => {
+        periodsList.appendChild(buildPeriodCard(memberName, p));
       });
+
+      if (expiredPeriods.length > 0) {
+        const totalExpiredMins = expiredPeriods.reduce((sum, p) => sum + Number(p.expiredMinutes || 0), 0);
+        const totalExpiredEarned = expiredPeriods.reduce((sum, p) => sum + Number(p.earnedMinutes || 0), 0);
+
+        const groupCard = document.createElement('div');
+        groupCard.className = 'past-group-card'; // collapsed by default
+
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'past-group-toggle';
+        toggleBtn.setAttribute('aria-expanded', 'false');
+
+        const left = document.createElement('div');
+        left.className = 'past-group-left';
+
+        const title = document.createElement('span');
+        title.className = 'past-group-title';
+        title.textContent = 'Past Record';
+
+        const summary = document.createElement('span');
+        summary.className = 'past-group-summary';
+        summary.textContent = `${expiredPeriods.length} period${expiredPeriods.length > 1 ? 's' : ''} • ${totalExpiredEarned}m earned • ${totalExpiredMins}m expired`;
+
+        left.appendChild(title);
+        left.appendChild(summary);
+
+        const chevron = document.createElement('span');
+        chevron.className = 'past-group-chevron';
+        chevron.textContent = '▶';
+
+        toggleBtn.appendChild(left);
+        toggleBtn.appendChild(chevron);
+
+        const body = document.createElement('div');
+        body.className = 'past-group-body';
+
+        expiredPeriods.forEach(p => {
+          body.appendChild(buildPeriodCard(memberName, p));
+        });
+
+        toggleBtn.addEventListener('click', () => {
+          const isOpen = groupCard.classList.toggle('open');
+          toggleBtn.setAttribute('aria-expanded', String(isOpen));
+        });
+
+        groupCard.appendChild(toggleBtn);
+        groupCard.appendChild(body);
+        pastPeriodsList.appendChild(groupCard);
+      }
     }
 
     /* Member Records & Period Pools */
@@ -1285,6 +1403,7 @@
       if (!memberName) {
         poolCard.style.display = "none";
         periodsList.innerHTML = "";
+        pastPeriodsList.innerHTML = "";
         recordsHeading.style.display = "none";
         recordsList.innerHTML = "";
         return;
@@ -1292,6 +1411,7 @@
       recordsStatus.textContent = "Loading records...";
       recordsStatus.className = "hint";
       periodsList.innerHTML = "";
+      pastPeriodsList.innerHTML = "";
       recordsHeading.style.display = "none";
       recordsList.innerHTML = "";
 
@@ -1317,7 +1437,7 @@
         poolAvailMins.textContent = `${availMins}m (${(availMins / 60).toFixed(2)}h)`;
 
         if (expiredMins > 0) {
-          poolExpiredHint.textContent = `${expiredMins}m from earlier periods expired after their usage window closed.`;
+          poolExpiredHint.textContent = `${expiredMins}m from past periods expired after their usage window closed.`;
           poolExpiredHint.style.display = "block";
         } else {
           poolExpiredHint.style.display = "none";
