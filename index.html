@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>eStore Team Overtime &amp; Leave</title>
+  <title>Team Overtime &amp; Leave (HKT)</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -354,7 +354,7 @@
       align-items: center;
       justify-content: center;
       z-index: 9999;
-      padding: 16px;
+      padding: 12px;
     }
     .dtp-backdrop.open { display: flex; }
     .dtp-modal {
@@ -363,6 +363,10 @@
       box-shadow: 0 12px 32px rgba(13, 38, 68, 0.24);
       width: 600px;
       max-width: 100%;
+      max-height: calc(100vh - 24px);
+      max-height: calc(100dvh - 24px);
+      display: flex;
+      flex-direction: column;
       overflow: hidden;
     }
     .dtp-modal.date-only {
@@ -380,9 +384,28 @@
     .dtp-body {
       display: grid;
       grid-template-columns: 1fr 1.15fr;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      flex: 1 1 auto;
+      min-height: 0;
     }
     @media (max-width: 580px) {
       .dtp-body { grid-template-columns: 1fr; }
+      .dtp-left {
+        border-right: none;
+        border-bottom: 1px solid #e3edf7;
+        padding: 10px 14px;
+      }
+      .dtp-banner {
+        padding: 8px 12px;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+      }
+      .dtp-banner-date { font-size: 17px; }
+      .dtp-day { height: 28px; line-height: 28px; }
+      .dtp-right { padding: 10px 14px; }
     }
     .dtp-left {
       padding: 14px 16px;
@@ -575,7 +598,10 @@
       display: flex;
       justify-content: flex-end;
       gap: 16px;
-      padding: 10px 20px 14px;
+      padding: 10px 20px;
+      border-top: 1px solid #e3edf7;
+      background: #f8fbff;
+      flex-shrink: 0;
     }
     .dtp-action-btn {
       background: none;
@@ -661,7 +687,7 @@
 <body>
   <div class="container">
     <div class="top-bar">
-      <h2>Overtime &amp; Leave</h2>
+      <h2>Overtime &amp; Leave (HKT)</h2>
       <a
         href="https://docs.google.com/spreadsheets/d/1KhoENKQ9eimisrskXGRpZBaUAhh5zV_6IG6HsITbevY/edit?usp=sharing"
         target="_blank"
